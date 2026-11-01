@@ -1,5 +1,6 @@
 import HistoricalControls from "../components/Historical/HistoricalControls";
 import SummaryStats from "../components/Historical/SummaryStats";
+import MonthlyTrendChart from "../components/Historical/MonthlyTrendChart";
 
 export default function HistoricalPage() {
   return (
@@ -14,6 +15,7 @@ export default function HistoricalPage() {
 
       <HistoricalControls />
       <SummaryStats />
+      <MonthlyTrendChart />
 
       <footer className="footer footer-tight">
         <p>Data: US EPA AQS (site 481130069, POC 4), 2019–2024. September 2024 has no data. Historical records, not live readings.</p>
