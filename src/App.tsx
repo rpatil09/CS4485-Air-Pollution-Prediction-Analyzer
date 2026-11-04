@@ -10,10 +10,10 @@ export default function App() {
     <>
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
 
+      {activeTab === 'Texas Overview' && <HistoricalPage />}
       {activeTab === 'Forecast' && <ForecastPage />}
-      {activeTab === 'Historical Trends' && <HistoricalPage />}
 
-      {activeTab !== 'Forecast' && activeTab !== 'Historical Trends' && (
+      {(activeTab === 'Model Evaluation' || activeTab === 'Data and Methods') && (
         <main className="page">
           <h1>{activeTab}</h1>
           <p className="page-sub">This page is coming soon.</p>

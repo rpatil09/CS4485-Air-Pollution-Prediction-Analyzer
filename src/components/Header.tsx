@@ -1,10 +1,8 @@
 const tabs = [
   'Texas Overview',
   'Forecast',
-  'Historical Trends',
   'Model Evaluation',
-  'Data & Stations',
-  'About Project',
+  'Data and Methods',
 ]
 
 type HeaderProps = {
