@@ -266,12 +266,12 @@ select {
 }
 .hist-controls select,
 .hist-controls input[type='date'] { min-width: 0; width: 100%; }
-.hc-location  { grid-column: span 3; }
+.hc-location  { grid-column: span 4; }
 .hc-compare   { grid-column: span 2; }
-.hc-from      { grid-column: span 1; }
-.hc-to        { grid-column: span 3; }
+.hc-from      { grid-column: span 2; }
+.hc-to        { grid-column: span 2; }
 .hc-pollutant { grid-column: span 2; }
-.hc-update    { grid-column: span 1; justify-content: center; align-self: end; }
+.hc-update    { grid-column: 1 / -1; justify-self: start; }
 
 input[type='date'] {
   height: 66px; padding: 0 22px; font-size: 22px; color: var(--text);
@@ -357,7 +357,7 @@ input[type='date'] {
   font-size: 19px; color: var(--text-soft);
 }
 .link-btn:hover { color: var(--text); text-decoration: underline; }
-.dq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 54px; margin-top: 26px; }
+.dq-grid { display: grid; grid-template-columns: 1fr; margin-top: 26px; }
 .dq-list { margin: 0; }
 .dq-row {
   display: flex; justify-content: space-between; gap: 20px;
@@ -376,4 +376,90 @@ input[type='date'] {
   .summary-grid, .dq-grid { grid-template-columns: 1fr; }
   .heatmap { overflow-x: auto; }
   .week-chart, .week-axis { gap: 16px; padding: 0; }
+}
+
+/* =================== Texas Overview page =================== */
+
+/* ---------- Page header ---------- */
+.page-tag { margin-top: 18px; }
+.section-title-lg { font-size: 40px; font-weight: 700; }
+.tag-sm { font-size: 16px; padding: 4px 14px; }
+
+/* ---------- Yellow notice and mock badges ---------- */
+:root {
+  --warn-bg: #fdf6dc;
+  --warn-border: #ecd58a;
+  --warn-text: #5c4800;
+}
+.notice-warn {
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
+  border-radius: var(--radius); padding: 24px 26px;
+  font-size: 21px; line-height: 1.55;
+}
+.notice-warn code { font-family: var(--mono); font-size: 0.95em; }
+.badge-mock {
+  display: inline-block; white-space: nowrap;
+  background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border);
+  border-radius: 999px; padding: 4px 14px; font-size: 17px; font-weight: 600;
+}
+
+/* ---------- Overview stat cards ---------- */
+.stat-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stat-value-lg { font-size: 52px; }
+
+/* ---------- Texas map ---------- */
+.tx-map { display: block; width: 100%; max-width: 1000px; height: auto; margin: 10px auto 0; }
+.tx-shape { fill: #e6f1ee; stroke: #9cc5bb; stroke-width: 3; stroke-linejoin: round; }
+.tx-ring { fill: white; stroke: var(--text); stroke-width: 1.5; }
+.tx-dot  { fill: #7ea7c9; }
+.tx-primary { cursor: pointer; }
+.tx-primary .tx-ring { stroke: var(--teal); stroke-width: 3; }
+.tx-primary .tx-dot  { fill: #0b3d36; }
+.tx-label-bg { fill: #0b3d36; }
+.tx-label { fill: white; font-size: 21px; font-weight: 700; font-family: var(--font); }
+.map-dot-key {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #7ea7c9; border: 2px solid #33475b;
+}
+.map-dot-key-primary {
+  width: 30px; height: 30px; background: #0b3d36;
+  border: 3px solid white; box-shadow: 0 0 0 2px var(--teal);
+}
+
+/* ---------- Dallas card ---------- */
+.dallas-title { font-size: 34px; margin-top: 14px; }
+.dallas-details { margin: 20px 0 0; }
+.dallas-row { display: flex; justify-content: space-between; gap: 20px; padding: 8px 0; font-size: 20px; }
+.dallas-row dt { color: var(--text-soft); }
+.dallas-row dd { margin: 0; font-weight: 600; text-align: right; }
+.btn-row { display: flex; gap: 18px; margin-top: 24px; flex-wrap: wrap; }
+.btn-row .btn-primary, .btn-row .btn-outline { height: 66px; padding: 0 28px; font-size: 21px; font-weight: 600; }
+
+/* ---------- Location coverage table ---------- */
+.table-wrap { overflow-x: auto; margin-top: 24px; }
+.cov-table { width: 100%; border-collapse: collapse; font-size: 21px; }
+.cov-table th {
+  text-align: left; vertical-align: bottom; padding: 0 12px 18px;
+  font-size: 17px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--text-soft); border-bottom: 1px solid var(--border);
+}
+.cov-table td { padding: 30px 12px; border-bottom: 1px solid var(--border); }
+.cov-table .num { text-align: right; }
+.cov-table .soft { color: var(--text-soft); }
+.cov-table tbody tr:hover { background: #f7f9f8; }
+.cov-table tr.row-primary { background: var(--mint); cursor: pointer; }
+.loc-name { font-weight: 500; white-space: nowrap; }
+.loc-name .tag { margin-left: 14px; }
+.cov-cell { display: flex; align-items: center; gap: 24px; min-width: 300px; }
+.cov-track { flex: 1; height: 12px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.cov-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+
+/* ---------- Footer with two sides ---------- */
+.footer-split { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.footer-split p { padding: 24px 0 0; }
+.footer-split p + p { border-top: none; }
+
+@media (max-width: 1100px) {
+  .hist-controls > * { grid-column: auto; }
+  .hc-update { grid-column: 1 / -1; }
 }

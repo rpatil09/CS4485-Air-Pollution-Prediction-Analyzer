@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import Header from './components/Header'
+import TexasOverviewPage from './pages/TexasOverviewPage'
 import ForecastPage from './pages/ForecastPage'
-import HistoricalPage from './pages/HistoricalPage'
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('Forecast')
+  const [activeTab, setActiveTab] = useState('Texas Overview')
 
   return (
     <>
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {activeTab === 'Texas Overview' && <HistoricalPage />}
+      {activeTab === 'Texas Overview' && (
+        <TexasOverviewPage onOpenForecast={() => setActiveTab('Forecast')} />
+      )}
       {activeTab === 'Forecast' && <ForecastPage />}
 
       {(activeTab === 'Model Evaluation' || activeTab === 'Data and Methods') && (
