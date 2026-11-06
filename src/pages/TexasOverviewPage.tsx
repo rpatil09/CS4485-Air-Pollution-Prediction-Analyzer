@@ -1,10 +1,13 @@
-import HistoricalControls from '../components/Historical/HistoricalControls'
-import SummaryStats from '../components/Historical/SummaryStats'
-import MonthlyTrendChart from '../components/Historical/MonthlyTrendChart'
 import OverviewStats from '../components/overview/OverviewStats'
 import TexasMap from '../components/overview/TexasMap'
 import DallasCard from '../components/overview/DallasCard'
 import LocationCoverage from '../components/overview/LocationCoverage'
+import HistoricalControls from '../components/Historical/HistoricalControls'
+import SummaryStats from '../components/Historical/SummaryStats'
+import MonthlyTrendChart from '../components/Historical/MonthlyTrendChart'
+import YearMonthHeatMap from '../components/Historical/YearMonthHeatMap'
+import CorrelationBars from '../components/Historical/CorrelationBars'
+import CategoryDays from '../components/Historical/CategoryDays'
 
 type TexasOverviewPageProps = {
   onOpenForecast: () => void
@@ -28,9 +31,9 @@ export default function TexasOverviewPage({ onOpenForecast }: TexasOverviewPageP
         stations are chosen.
       </div>
 
-        <OverviewStats />
-        <TexasMap onOpenForecast={onOpenForecast} />
-        <DallasCard onOpenForecast={onOpenForecast} />
+      <OverviewStats />
+      <TexasMap onOpenForecast={onOpenForecast} />
+      <DallasCard onOpenForecast={onOpenForecast} />
 
       {/* ---------- Historical trends ---------- */}
       <div id="historical">
@@ -43,8 +46,12 @@ export default function TexasOverviewPage({ onOpenForecast }: TexasOverviewPageP
       <HistoricalControls />
       <SummaryStats />
       <MonthlyTrendChart />
+      <YearMonthHeatMap />
+      <CorrelationBars />
+        <CategoryDays />
 
-        <LocationCoverage onOpenForecast={onOpenForecast} />
+      {/* ---------- All locations ---------- */}
+      <LocationCoverage onOpenForecast={onOpenForecast} />
 
       <footer className="footer footer-split">
         <p>Data: US EPA AQS PM2.5 and NOAA ISD weather, 2019–2024. Historical records, not live readings.</p>
