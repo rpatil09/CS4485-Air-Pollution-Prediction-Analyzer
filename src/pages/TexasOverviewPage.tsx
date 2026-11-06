@@ -8,6 +8,8 @@ import MonthlyTrendChart from '../components/Historical/MonthlyTrendChart'
 import YearMonthHeatMap from '../components/Historical/YearMonthHeatMap'
 import CorrelationBars from '../components/Historical/CorrelationBars'
 import CategoryDays from '../components/Historical/CategoryDays'
+import WeekdayPattern from '../components/Historical/WeekdayPattern'
+import DataQuality from '../components/Historical/DataQuality'
 
 type TexasOverviewPageProps = {
   onOpenForecast: () => void
@@ -48,7 +50,9 @@ export default function TexasOverviewPage({ onOpenForecast }: TexasOverviewPageP
       <MonthlyTrendChart />
       <YearMonthHeatMap />
       <CorrelationBars />
-        <CategoryDays />
+      <CategoryDays />
+      <WeekdayPattern />
+      <DataQuality />
 
       {/* ---------- All locations ---------- */}
       <LocationCoverage onOpenForecast={onOpenForecast} />
