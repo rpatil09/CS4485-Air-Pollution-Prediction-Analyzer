@@ -1,0 +1,28 @@
+import type { DataQuality, Forecast, HistoryPoint, Importance, Location, Meta, Metrics, PredictionPoint, Trends } from "./types";
+
+export class ApiError extends Error {
+  constructor(public code: string, message: string, public status: number) { super(message); }
+}
+
+async function get<T>(path: string): Promise<T> {
+  let res: Response;
+  try { res = await fetch(path); } catch { throw new ApiError("api_failure", "The data service did not respond.", 0); }
+  if (!res.ok) {
+    let body: { error?: { code: string; message: string } } = {};
+    try { body = await res.json(); } catch { /* not JSON */ }
+    throw new ApiError(body.error?.code ?? "api_failure", body.error?.message ?? `Request failed (${res.status}).`, res.status);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  meta: () => get<Meta>("/api/meta"),
+  locations: () => get<Location[]>("/api/locations"),
+  forecast: (id: string) => get<Forecast>(`/api/locations/${id}/forecast`),
+  history: (id: string, limit = 30) => get<HistoryPoint[]>(`/api/locations/${id}/history?limit=${limit}`),
+  trends: (id: string) => get<Trends>(`/api/locations/${id}/trends`),
+  predictions: (id: string, last = 60) => get<PredictionPoint[]>(`/api/locations/${id}/predictions?last=${last}`),
+  dataQuality: (id: string) => get<DataQuality>(`/api/locations/${id}/data-quality`),
+  metrics: (id?: string) => get<Metrics>(`/api/model/metrics${id ? `?location=${id}` : ""}`),
+  importance: () => get<Importance[]>("/api/model/feature-importance"),
+};

@@ -1,0 +1,8 @@
+{
+  "dallas": {
+    "lat": 32.7767, "lon": -96.7970,
+    "epa_site_id": "481130069", "epa_name": "Dallas Hinton", "epa_poc": 4, "epa_lat": 32.8201, "epa_lon": -96.8601,
+    "noaa_id": "72258013960", "noaa_name": "DALLAS FAA AIRPORT, TX US", "noaa_lat": 32.8519, "noaa_lon": -96.8555,
+    "distance_km": 3.6
+  }
+}
