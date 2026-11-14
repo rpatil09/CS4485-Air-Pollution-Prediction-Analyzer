@@ -26,6 +26,7 @@ def client(tmp_path_factory):
     from app.store import store
     from app.training import train
     config.CATBOOST_PARAMS["iterations"] = 60          # fast for tests
+    config.MAX_ITERATIONS = 60
     train(csv, art, log=lambda *_: None)
     store.load(csv, art)
     from app.main import app
@@ -48,9 +49,27 @@ def test_forecast(client):
     r = client.get("/api/locations/dallas/forecast")
     assert r.status_code == 200
     f = r.json()
-    assert f["value"] >= 0 and f["interval"] is None and f["model"] == "CatBoost"
+    assert f["value"] >= 0 and f["model"] == "CatBoost"
     assert f["predictionDate"] > f["lastObservation"]
     assert 0 <= f["aqi"] <= 500 and f["latest"]["pm25"] > 0
+    days = f["days"]
+    assert [d["horizon"] for d in days] == list(range(1, 8))
+    assert days[0]["value"] == f["value"] and days[0]["date"] == f["predictionDate"]
+    assert all(d["low"] <= d["value"] <= d["high"] for d in days)
+    assert f["interval"]["low"] == days[0]["low"] and f["interval"]["level"] == 0.8
+    assert f["weekly"]["end"] == days[-1]["date"]
+    assert abs(f["weekly"]["value"] - sum(d["value"] for d in days) / 7) < 0.01
+
+
+def test_targets_use_exact_dates():
+    """A gap in the record must not shift a target onto the wrong day."""
+    from app.features import build_features
+    df = pd.DataFrame({"city": "A", "date": pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-04"]),
+                       "pm25": [1.0, 2.0, 4.0], "tmax_c": 1.0, "tmin_c": 0.0, "prcp_mm": 0.0, "awnd_ms": 1.0,
+                       "wsf2_ms": 2.0, "smoke_level": 0, "fog": 0})
+    f, _, _ = build_features(df, horizons=3)
+    assert f["pm25_h1"].iloc[0] == 2.0 and pd.isna(f["pm25_h1"].iloc[1])      # Jan 3 is missing
+    assert pd.isna(f["pm25_h2"].iloc[0]) and f["pm25_h3"].iloc[0] == 4.0       # Jan 1 + 3 days = Jan 4
 
 
 def test_forecast_states(client):
@@ -68,14 +87,19 @@ def test_history(client):
 
 def test_model_endpoints(client):
     m = client.get("/api/model/metrics").json()
-    assert {"catboost", "persistence", "blend"} <= set(m["overall"]["test"])
+    assert {"catboost", "persistence", "climatology", "blend"} <= set(m["overall"]["test"])
     assert len(m["perLocation"]) == 6 and len(m["bySeason"]) == 4
-    md = client.get("/api/model/metrics?location=dallas").json()
-    assert md["scope"] == "Dallas" and "testLocation" in md["overall"]
-    imp = client.get("/api/model/feature-importance").json()
-    assert imp and not any(i["feature"].startswith("city_") for i in imp)
+    assert [x["horizon"] for x in m["horizons"]] == list(range(1, 8)) and m["horizon"] == 1
+    md = client.get("/api/model/metrics?location=dallas&horizon=5").json()
+    assert md["scope"] == "Dallas" and md["horizon"] == 5 and "testLocation" in md["overall"]
+    assert client.get("/api/model/metrics?horizon=9").json()["error"]["code"] == "bad_request"
+    for h in (1, 7):
+        imp = client.get(f"/api/model/feature-importance?horizon={h}").json()
+        assert imp and not any(i["feature"].startswith("city_") for i in imp)
     p = client.get("/api/locations/dallas/predictions?last=30").json()
-    assert len(p) == 30 and {"targetDate", "actual", "predicted", "persistence"} <= set(p[0])
+    assert len(p) == 30 and {"targetDate", "actual", "predicted", "persistence", "low", "high"} <= set(p[0])
+    p7 = client.get("/api/locations/dallas/predictions?last=30&horizon=7").json()
+    assert all(x["horizon"] == 7 for x in p7)
 
 
 def test_data_quality(client):

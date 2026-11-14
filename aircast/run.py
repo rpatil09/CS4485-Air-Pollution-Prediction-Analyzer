@@ -3,9 +3,9 @@ import subprocess, sys, threading, time, webbrowser
 from pathlib import Path
 
 root = Path(__file__).parent / "backend"
-if not (root / "artifacts" / "model.cbm").exists():
-    print("Training model (first run only)...")
-    subprocess.check_call([sys.executable, "scripts/train.py"], cwd=root)
+if not (root / "artifacts" / "model_h1.cbm").exists():
+    print("Training the 1- to 7-day models (first run only, a few minutes)...")
+    subprocess.check_call([sys.executable, "-m", "scripts.train"], cwd=root)
 if not (root / "static" / "index.html").exists():
     sys.exit("Frontend not built. See README: cd frontend && npm install && npm run build")
 threading.Thread(target=lambda: (time.sleep(2), webbrowser.open("http://127.0.0.1:8000")), daemon=True).start()

@@ -18,7 +18,8 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 log = logging.getLogger("aircast")
-ERRORS = {404: {"model": S.ErrorResponse}, 422: {"model": S.ErrorResponse}, 503: {"model": S.ErrorResponse}}
+ERRORS = {400: {"model": S.ErrorResponse}, 404: {"model": S.ErrorResponse}, 422: {"model": S.ErrorResponse},
+          503: {"model": S.ErrorResponse}}
 
 
 @asynccontextmanager
@@ -91,10 +92,13 @@ def trends(loc_id: str):
     return _camel(store.trends(loc_id))
 
 
+HORIZON = Query(1, ge=1, le=14, description="Days ahead: 1 = tomorrow, 7 = a week out")
+
+
 @app.get("/api/locations/{loc_id}/predictions", response_model=list[S.PredictionPoint], responses=ERRORS, tags=["model"])
-def predictions(loc_id: str, last: int = Query(30, ge=1, le=1000)):
+def predictions(loc_id: str, last: int = Query(30, ge=1, le=1000), horizon: int = HORIZON):
     """Actual vs predicted on the held-out test period, for the actual-vs-predicted charts."""
-    return store.predictions(loc_id, last)
+    return store.predictions(loc_id, last, horizon)
 
 
 @app.get("/api/locations/{loc_id}/data-quality", response_model=S.DataQuality, responses=ERRORS, tags=["data"])
@@ -103,17 +107,15 @@ def data_quality(loc_id: str):
 
 
 @app.get("/api/model/metrics", responses=ERRORS, tags=["model"])
-def model_metrics(location: Optional[str] = None):
-    """Validation and test scores, per-location scores, error by season and by PM2.5 level."""
-    return _camel(store.model_metrics(location))
+def model_metrics(location: Optional[str] = None, horizon: int = HORIZON):
+    """Scores for one horizon (validation, test, per location, by season, by PM2.5 level), plus error by days ahead."""
+    return _camel(store.model_metrics(location, horizon))
 
 
 @app.get("/api/model/feature-importance", response_model=list[S.FeatureImportance], responses=ERRORS, tags=["model"])
-def feature_importance():
+def feature_importance(horizon: int = HORIZON):
     """Overall model feature importance (city columns hidden). Describes what the model used, not what causes pollution."""
-    if store.model is None:
-        raise AircastError(503, "model_not_trained", "No trained model found. Run: python -m scripts.train")
-    return store.importance
+    return store.feature_importance(horizon)
 
 
 # The built frontend (frontend/ -> static/) is served from the same process, so one command runs everything.

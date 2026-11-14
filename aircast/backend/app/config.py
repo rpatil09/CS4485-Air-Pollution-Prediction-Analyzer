@@ -27,6 +27,15 @@ CATBOOST_PARAMS = dict(
     allow_writing_files=False,   # no catboost_info folder
 )
 
+# Forecast horizons: one model per day ahead (1 = tomorrow ... HORIZONS = a week out).
+HORIZONS = int(os.getenv("AIRCAST_HORIZONS", 7))
+# Day 1 keeps the tuned iteration count above. Days 2+ pick theirs by early stopping on the 2023 validation year,
+# capped here.
+MAX_ITERATIONS = int(os.getenv("AIRCAST_MAX_ITERATIONS", 1500))
+EARLY_STOPPING_ROUNDS = 50
+# Central share of outcomes the forecast range should cover (0.8 = 10th to 90th percentile of validation misses)
+INTERVAL_LEVEL = 0.8
+
 # A city's forecast is "unavailable" if its newest row is older than this many days
 # behind the newest date in the whole dataset.
 STALE_DAYS = int(os.getenv("AIRCAST_STALE_DAYS", 7))

@@ -22,11 +22,11 @@ export function Data() {
     <>
       <TitleBlock title="Data and Methods" sub="About the project, where the numbers come from, and how the model works" right={<Chip kind="primary">Primary Case Study: Dallas</Chip>} />
       <div className="row">
-        <Block title="What it does" items={["Predicts next-day average PM2.5 for Texas monitoring locations", "Uses EPA air-quality data and NOAA weather data", `Covers ${locations.length} locations, with Dallas as the primary case study`, "Shows history, forecasts and how well the model performed"]} />
-        <Block title="What is validated" items={["Next-day PM2.5 forecast only", "Chronological split: train 2015–2022, validate 2023, test 2024–2025", "Compared with “tomorrow = today” and a blended baseline", "Multi-day outlooks, NO₂, traffic and policy data are not part of the model"]} />
+        <Block title="What it does" items={["Predicts daily average PM2.5 1 to 7 days ahead for Texas monitoring locations, with a likely range for each day", "Uses EPA air-quality data and NOAA weather data", `Covers ${locations.length} locations, with Dallas as the primary case study`, "Shows history, forecasts and how well the model performed"]} />
+        <Block title="What is validated" items={["Every day ahead (1 to 7) has its own model and its own test scores", "Chronological split: train 2015–2022, validate 2023, test 2024–2025", "Compared with “same as today”, the usual level for the month, and a blend of the two", "NO₂, traffic, policy data and weather forecasts are not part of the model"]} />
       </div>
       <div className="row">
-        <Block title="Known limits" items={["The model beats the baseline, but misses on the highest-pollution days", "One monitor represents each city", "Importance charts show what the model used, not what causes pollution", "Some cities have long gaps in their records, so fewer days are usable"]} />
+        <Block title="Known limits" items={["The model beats the baseline, but misses on the highest-pollution days", "From about day 4 on, forecasts are close to the usual level for the month", "One monitor represents each city", "Importance charts show what the model used, not what causes pollution", "Some cities have long gaps in their records, so fewer days are usable"]} />
         <Block title="Project" items={["Course project, UT Dallas, Fall 2026", "Instructor: Prof. Muhammad Ikram", "Team members: add names here", "This forecast is an estimate produced for academic and research purposes. It is not an official health advisory."]} />
       </div>
       <div className="row">
@@ -38,11 +38,12 @@ export function Data() {
           <li>Load the combined EPA and NOAA daily file for every city</li>
           <li>Drop duplicate city-date rows and keep days in order</li>
           <li>Build today's value, yesterday, 3- and 7-day averages, season, smoke, fog and regional Texas signals</li>
-          <li>Keep only days whose next day is also present</li>
-          <li>Split by date, fit CatBoost, validate on 2023, refit, then score the test years once</li>
+          <li>For each day ahead (1 to 7), keep only days whose target day is also present</li>
+          <li>For each day ahead, split by date, fit a CatBoost model, validate on 2023, refit, then score the test years once</li>
+          <li>Set each day's likely range from the model's 2023 misses (the middle 80%)</li>
         </ol>
       </Card>
-      <Card title="Model inputs" id="mi-h" hint="Features the model uses, with their share of importance" flex="1 1 100%">
+      <Card title="Model inputs" id="mi-h" hint="Features every model uses, with their share of importance in the 1-day-ahead model" flex="1 1 100%">
         <Async state={imp}>{(rows) => (
           <div className="tablewrap"><table style={{ minWidth: 520 }}><thead><tr><th>Input</th><th>Column</th><th>Importance</th></tr></thead>
             <tbody>{rows.map((r) => <tr key={r.feature}><td style={{ fontWeight: 500 }}>{r.label}</td><td className="m" style={{ textAlign: "left", color: "var(--muted)" }}>{r.feature}</td><td className="m">{Math.round(r.importance * 100)}%</td></tr>)}

@@ -74,16 +74,36 @@ class LatestObservation(Api):
     source: str = "EPA AQS (PM2.5), NOAA (weather). Historical record, not a live reading."
 
 
+class ForecastDay(Api):
+    horizon: int                         # days after the last observation
+    date: str
+    value: float
+    low: float                           # forecast range: 80% of validation-year misses fell inside it
+    high: float
+    aqi: int
+    category: str
+
+
+class WeeklyOutlook(Api):
+    start: str
+    end: str
+    value: float                         # average of the daily forecasts
+    aqi: int
+    category: str
+
+
 class Forecast(Api):
     location: str
-    value: float
+    value: float                         # day 1 (tomorrow), kept at the top level for simple clients
     aqi: int
     category: str
     prediction_date: str
     last_observation: str
     model: str
     trained_at: Optional[str] = None
-    interval: Optional[dict] = None      # always null: CatBoost RMSE regression gives a point estimate only
+    interval: Optional[dict] = None      # day-1 range: {low, high, level}
+    days: list[ForecastDay] = []
+    weekly: Optional[WeeklyOutlook] = None
     latest: LatestObservation
 
 
@@ -103,9 +123,12 @@ class MonthlyPoint(Api):
 
 
 class PredictionPoint(Api):
+    horizon: int = 1
     target_date: str
     actual: float
     predicted: float
+    low: Optional[float] = None
+    high: Optional[float] = None
     persistence: float
 
 

@@ -1,82 +1,576 @@
-[
-  {
-    "feature": "pm25_lag1",
-    "label": "Current-day PM2.5",
-    "importance": 0.28417
-  },
-  {
-    "feature": "tx_max_today",
-    "label": "Texas maximum today",
-    "importance": 0.10882
-  },
-  {
-    "feature": "season_cos",
-    "label": "Season (cosine)",
-    "importance": 0.08098
-  },
-  {
-    "feature": "west_mean_today",
-    "label": "West Texas average",
-    "importance": 0.06595
-  },
-  {
-    "feature": "season_sin",
-    "label": "Season (sine)",
-    "importance": 0.05858
-  },
-  {
-    "feature": "tx_mean_others",
-    "label": "Texas average (other cities)",
-    "importance": 0.05483
-  },
-  {
-    "feature": "tmin_c",
-    "label": "Min temperature",
-    "importance": 0.05315
-  },
-  {
-    "feature": "pm25_avg7",
-    "label": "7-day average PM2.5",
-    "importance": 0.04043
-  },
-  {
-    "feature": "tmax_c",
-    "label": "Max temperature",
-    "importance": 0.03657
-  },
-  {
-    "feature": "prcp_mm",
-    "label": "Rainfall",
-    "importance": 0.03355
-  },
-  {
-    "feature": "wsf2_ms",
-    "label": "Fastest 2-minute wind",
-    "importance": 0.03288
-  },
-  {
-    "feature": "awnd_ms",
-    "label": "Average wind speed",
-    "importance": 0.03261
-  },
-  {
-    "feature": "pm25_yesterday",
-    "label": "PM2.5 yesterday",
-    "importance": 0.02963
-  },
-  {
-    "feature": "smoke_level",
-    "label": "Wildfire smoke level",
-    "importance": 0.0187
-  },
-  {
-    "feature": "fog",
-    "label": "Fog",
-    "importance": 0.01146
-  },
-  {
-    "feature": "pm25_avg3",
-    "label": "3-day average PM2.5",
-    "importance": 0.01016
-  }
-]
+{
+  "1": [
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.28417
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.10882
+    },
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.08098
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.06595
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.05858
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.05483
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.05315
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.04043
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.03657
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.03355
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.03288
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.03261
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.02963
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.0187
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.01146
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.01016
+    }
+  ],
+  "2": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.18713
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.13818
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.12231
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.08396
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.08249
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.07488
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.05773
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.04429
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.02819
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.02697
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.02591
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.02099
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.01286
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.0124
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00859
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.00689
+    }
+  ],
+  "3": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.20857
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.13443
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.12588
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.08227
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.0763
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.07559
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.05369
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.04075
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.03072
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.03023
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.01729
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.0149
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.01403
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00869
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.00673
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.00386
+    }
+  ],
+  "4": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.23281
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.15266
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.09767
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.0953
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.07985
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.04895
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.04254
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.03374
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.03281
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.03126
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.01622
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.0156
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00994
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.00937
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.00895
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.00454
+    }
+  ],
+  "5": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.25871
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.17359
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.08596
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.08171
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.07201
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.05798
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.05066
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.03661
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.02796
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.01961
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.01142
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.0101
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.00796
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.00641
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00543
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.0026
+    }
+  ],
+  "6": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.28225
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.16721
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.0958
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.06734
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.06109
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.05934
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.05372
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.02584
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.02557
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.01777
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.01497
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.00889
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.0072
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.00542
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00413
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.00093
+    }
+  ],
+  "7": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.27551
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.15224
+    },
+    {
+      "feature": "pm25_avg7",
+      "label": "7-day average PM2.5",
+      "importance": 0.11096
+    },
+    {
+      "feature": "tx_max_today",
+      "label": "Texas maximum today",
+      "importance": 0.08514
+    },
+    {
+      "feature": "tx_mean_others",
+      "label": "Texas average (other cities)",
+      "importance": 0.07968
+    },
+    {
+      "feature": "west_mean_today",
+      "label": "West Texas average",
+      "importance": 0.06656
+    },
+    {
+      "feature": "smoke_level",
+      "label": "Wildfire smoke level",
+      "importance": 0.05878
+    },
+    {
+      "feature": "pm25_lag1",
+      "label": "Current-day PM2.5",
+      "importance": 0.0244
+    },
+    {
+      "feature": "tmax_c",
+      "label": "Max temperature",
+      "importance": 0.01384
+    },
+    {
+      "feature": "tmin_c",
+      "label": "Min temperature",
+      "importance": 0.00908
+    },
+    {
+      "feature": "pm25_avg3",
+      "label": "3-day average PM2.5",
+      "importance": 0.00687
+    },
+    {
+      "feature": "awnd_ms",
+      "label": "Average wind speed",
+      "importance": 0.00638
+    },
+    {
+      "feature": "wsf2_ms",
+      "label": "Fastest 2-minute wind",
+      "importance": 0.00402
+    },
+    {
+      "feature": "pm25_yesterday",
+      "label": "PM2.5 yesterday",
+      "importance": 0.00398
+    },
+    {
+      "feature": "fog",
+      "label": "Fog",
+      "importance": 0.00166
+    },
+    {
+      "feature": "prcp_mm",
+      "label": "Rainfall",
+      "importance": 0.00017
+    }
+  ]
+}

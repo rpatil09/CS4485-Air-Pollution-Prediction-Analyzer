@@ -21,8 +21,8 @@ export const api = {
   forecast: (id: string) => get<Forecast>(`/api/locations/${id}/forecast`),
   history: (id: string, limit = 30) => get<HistoryPoint[]>(`/api/locations/${id}/history?limit=${limit}`),
   trends: (id: string) => get<Trends>(`/api/locations/${id}/trends`),
-  predictions: (id: string, last = 60) => get<PredictionPoint[]>(`/api/locations/${id}/predictions?last=${last}`),
+  predictions: (id: string, last = 60, horizon = 1) => get<PredictionPoint[]>(`/api/locations/${id}/predictions?last=${last}&horizon=${horizon}`),
   dataQuality: (id: string) => get<DataQuality>(`/api/locations/${id}/data-quality`),
-  metrics: (id?: string) => get<Metrics>(`/api/model/metrics${id ? `?location=${id}` : ""}`),
-  importance: () => get<Importance[]>("/api/model/feature-importance"),
+  metrics: (id?: string, horizon = 1) => get<Metrics>(`/api/model/metrics?horizon=${horizon}${id ? `&location=${id}` : ""}`),
+  importance: (horizon = 1) => get<Importance[]>(`/api/model/feature-importance?horizon=${horizon}`),
 };

@@ -1,58 +1,165 @@
+import { useMemo, useState } from "react";
 import { api } from "../api";
-import { fmt, int, shortDate, ts } from "../format";
+import { MONTH_NAMES, fmt, int, shortDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, Foot, Legend, LocationSelect, Tile, TitleBlock } from "../components/ui";
-import { ColumnBars, LineChart, Scatter, dateTicks } from "../components/charts";
-import type { Metrics } from "../types";
+import { Async, BarRows, Card, Chip, Foot, HorizonSelect, Legend, LocationSelect, Tile, TitleBlock } from "../components/ui";
+import { ColumnBars, LineChart, Scatter, dateTicks, type Pt, type Series } from "../components/charts";
+import type { HorizonScores, Metrics, PredictionPoint } from "../types";
+
+const daysAhead = (h: number) => (h === 1 ? "1 day ahead" : `${h} days ahead`);
 
 function Tiles({ m }: { m: Metrics }) {
   const s = m.overall.testLocation ?? m.overall.test;
   const cb = s.catboost, base = s.persistence;
   const imp = 100 * (base.rmse - cb.rmse) / base.rmse;
+  const cov = m.horizons.find((x) => x.horizon === m.horizon)?.coverage;
   return (
     <section className="row16" aria-label="CatBoost test scores">
-      <Tile label="MAE" value={fmt(cb.mae, 2)} unit="µg/m³" note={`Average miss, ${m.scope}`} />
+      <Tile label="MAE" value={fmt(cb.mae, 2)} unit="µg/m³" note={`Average miss, ${m.scope}, ${daysAhead(m.horizon)}`} />
       <Tile label="RMSE" value={fmt(cb.rmse, 2)} unit="µg/m³" note="Penalizes large misses more" />
       <Tile label="R²" value={fmt(cb.r2, 2)} note="Share of variation explained" />
-      <Tile hl label="Improvement over baseline" value={`${fmt(imp)}%`} unit="lower RMSE" note={`Baseline (tomorrow = today) RMSE ${fmt(base.rmse, 2)}`} />
+      <Tile label="Inside the likely range" value={cov == null ? "n/a" : `${Math.round(cov * 100)}%`} note={`Target ${Math.round(m.interval.level * 100)}% of test days`} />
+      <Tile hl label="Improvement over baseline" value={`${fmt(imp)}%`} unit="lower RMSE" note={`Baseline (same as today) RMSE ${fmt(base.rmse, 2)}`} />
     </section>
+  );
+}
+
+const LINES = [
+  { key: "catboost", label: "CatBoost", color: "#0E6B63", width: 2.8, dashed: false },
+  { key: "persistence", label: "Same as today", color: "#9A6FB0", width: 2, dashed: false },
+  { key: "climatology", label: "Usual level for the month", color: "#5B8DB8", width: 2, dashed: true },
+] as const;
+
+/** How the average miss grows with days ahead, against the two simple baselines. */
+function ErrorByDays({ rows, h, setH, scope }: { rows: HorizonScores[]; h: number; setH: (h: number) => void; scope: string }) {
+  if (!rows.length) return null;
+  const sel = rows.find((r) => r.horizon === h) ?? rows[0];
+  const gain = (r: HorizonScores) => 100 * (r.climatology.mae - r.catboost.mae) / r.climatology.mae;
+  const flat = rows.find((r) => gain(r) < 5);
+  return (
+    <Card title="Error by days ahead" id="hz-h" chip={<Chip kind="real">Test 2024–2025</Chip>} flex="1 1 100%"
+      hint={`Average miss (MAE, µg/m³) for ${scope}. Each day ahead is a separate model, scored on days it never saw. Select a row to focus the page on it.`}>
+      <div className="legend">
+        {LINES.map((l) => (
+          <span key={l.key}><svg width="24" height="12" aria-hidden="true"><path d="M0 6h24" stroke={l.color} strokeWidth="2.4" strokeDasharray={l.dashed ? "5 3" : undefined} /></svg>{l.label}</span>
+        ))}
+      </div>
+      <div className="row" style={{ alignItems: "flex-start" }}>
+        <div style={{ flex: "3 1 480px", minWidth: 0 }}>
+          <LineChart label={`Average miss by days ahead for ${scope}. ${rows.map((r) => `Day ${r.horizon}: CatBoost ${fmt(r.catboost.mae, 2)}, same as today ${fmt(r.persistence.mae, 2)}, usual level ${fmt(r.climatology.mae, 2)}`).join("; ")}`}
+            series={LINES.map((l) => ({ name: l.label, color: l.color, width: l.width, dashed: l.dashed, dots: true, points: rows.map((r) => ({ x: r.horizon, y: r[l.key].mae })) }))}
+            xDomain={[0.7, rows[rows.length - 1].horizon + 0.3]} xTicks={rows.map((r) => ({ x: r.horizon, label: `Day ${r.horizon}` }))}
+            mark={{ x: sel.horizon, y: sel.catboost.mae, text: fmt(sel.catboost.mae, 2) }} />
+        </div>
+        <div className="tablewrap" style={{ flex: "2 1 340px" }}>
+          <table aria-labelledby="hz-h">
+            <thead><tr><th>Day</th><th>CatBoost</th><th>Same as today</th><th>Usual level</th><th>In range</th></tr></thead>
+            <tbody>{rows.map((r) => (
+              <tr key={r.horizon} className={`click${r.horizon === h ? " hl" : ""}`} tabIndex={0} onClick={() => setH(r.horizon)} onKeyDown={(e) => e.key === "Enter" && setH(r.horizon)}>
+                <td style={{ fontWeight: 500 }}>Day {r.horizon}</td><td className="m">{fmt(r.catboost.mae, 2)}</td>
+                <td className="m" style={{ color: "var(--muted)" }}>{fmt(r.persistence.mae, 2)}</td><td className="m" style={{ color: "var(--muted)" }}>{fmt(r.climatology.mae, 2)}</td>
+                <td className="m">{Math.round(r.coverage * 100)}%</td></tr>))}</tbody>
+          </table>
+        </div>
+      </div>
+      <p style={{ fontSize: 15, lineHeight: 1.5 }}>
+        {rows.every((r) => r.catboost.mae < r.persistence.mae) ? "CatBoost beats “same as today” at every day ahead. " : ""}{flat
+          ? `From day ${flat.horizon} on, it is within 5% of simply using the usual level for that month, so later days add little beyond the seasonal pattern.`
+          : `It also stays at least 5% better than the usual level for the month through day ${rows[rows.length - 1].horizon}.`}
+      </p>
+    </Card>
+  );
+}
+
+const DAY = 86_400_000;
+
+/** Split a daily series wherever a day is missing, so gaps show as breaks instead of straight lines. */
+function segments(pts: PredictionPoint[], key: "actual" | "predicted") {
+  const out: Pt[][] = [];
+  let prev = -Infinity;
+  for (const q of pts) {
+    const x = ts(q.targetDate);
+    if (x - prev > DAY) out.push([]);
+    out[out.length - 1].push({ x, y: q[key] });
+    prev = x;
+  }
+  return out;
+}
+
+function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: string; h: number }) {
+  const years = useMemo(() => [...new Set(pts.map((q) => Number(q.targetDate.slice(0, 4))))].sort(), [pts]);
+  const [year, setYear] = useState<number | null>(null);
+  const [month, setMonth] = useState(-1); // -1 = all months
+  const y = year != null && years.includes(year) ? year : years[0];
+
+  const shown = pts.filter((q) => Number(q.targetDate.slice(0, 4)) === y && (month < 0 || Number(q.targetDate.slice(5, 7)) - 1 === month));
+  const domain: [number, number] = month < 0
+    ? [Date.UTC(y, 0, 1), Date.UTC(y, 11, 31)]
+    : [Date.UTC(y, month, 1), Date.UTC(y, month + 1, 0)];
+  const xTicks = month < 0
+    ? MONTH_NAMES.map((label, i) => ({ x: Date.UTC(y, i, 1), label }))
+    : dateTicks(domain[0], domain[1]);
+  const mae = shown.length ? shown.reduce((s, q) => s + Math.abs(q.predicted - q.actual), 0) / shown.length : null;
+  const period = month < 0 ? `${y}` : `${MONTH_NAMES[month]} ${y}`;
+
+  const series: Series[] = [
+    ...segments(shown, "actual").map((points, i) => ({ name: `Actual ${i}`, points })),
+    ...segments(shown, "predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, color: "#0E6B63", width: 2.4, points })),
+  ];
+
+  return (
+    <Card title="Actual vs predicted" id="pv-h" flex="2 1 560px"
+      hint={`${city}, ${period}: ${int(shown.length)} test days${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each prediction was made ${h === 1 ? "the day before" : `${h} days before`}.`}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 16px" }}>
+        <div className="field" style={{ flex: "1 1 140px" }}>
+          <label className="lbl" htmlFor="pv-year">Year</label>
+          <select id="pv-year" value={y} onChange={(e) => setYear(Number(e.target.value))}>
+            {years.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </div>
+        <div className="field" style={{ flex: "1 1 180px" }}>
+          <label className="lbl" htmlFor="pv-month">Month</label>
+          <select id="pv-month" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+            <option value={-1}>All months (Jan–Dec)</option>
+            {MONTH_NAMES.map((m, i) => <option key={m} value={i}>{m}</option>)}
+          </select>
+        </div>
+      </div>
+      <Legend items={[{ kind: "obs", label: "Actual" }, { kind: "pred", label: "Predicted (CatBoost)" }]} />
+      {shown.length === 0
+        ? <p style={{ fontSize: 15, color: "var(--muted)" }}>No test days for {city} in {period}.</p>
+        : <LineChart label={`Actual versus CatBoost-predicted PM2.5 for ${city}, ${period}`} series={series} xTicks={xTicks} xDomain={domain} />}
+    </Card>
   );
 }
 
 export function Model() {
   const { locId, loc, setLocId } = useLocation2();
-  const m = useApi(() => api.metrics(locId), [locId]);
-  const p = useApi(() => api.predictions(locId, 300), [locId]);
-  const imp = useApi(() => api.importance(), []);
+  const [h, setH] = useState(1);
+  const m = useApi(() => api.metrics(locId, h), [locId, h]);
+  const p = useApi(() => api.predictions(locId, 1000, h), [locId, h]);
+  const imp = useApi(() => api.importance(h), [h]);
   return (
     <>
-      <TitleBlock title="Model Evaluation" sub="Next-day PM2.5 · CatBoost vs two baselines · test period used once" right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
-      <div className="banner" role="note"><b>All numbers are real model output</b> from the trained CatBoost model, measured on days it never saw. Settings were tuned on 2023 only.</div>
-      <div className="controls"><LocationSelect /></div>
+      <TitleBlock title="Model Evaluation" sub="PM2.5 1 to 7 days ahead · CatBoost vs simple baselines · test period used once" right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
+      <div className="banner" role="note"><b>All numbers are real model output</b> from the trained CatBoost models, measured on days they never saw. Settings were tuned on 2023 only.</div>
+      <div className="controls"><LocationSelect /><HorizonSelect value={h} onChange={setH} /></div>
       <Async state={m} label="Loading model scores…">{(d) => {
         const split = d.split;
         const tot = split.trainRows + split.valRows + split.testRows;
-        const rows: [string, string][] = [["persistence", "Persistence baseline"], ["blend", "Blend baseline"], ["catboost", "CatBoost"]];
+        const rows: [string, string][] = [["persistence", "Same-as-today baseline"], ["climatology", "Usual-level baseline"], ["blend", "Blend baseline"], ["catboost", "CatBoost"]];
         return (
           <>
             <Tiles m={d} />
+            <div className="row"><ErrorByDays rows={d.horizons} h={h} setH={setH} scope={d.scope} /></div>
             <div className="row">
-              <Card title="Actual vs predicted" id="pv-h" hint={`${loc?.name}, most recent 60 test days. Each prediction was made the day before.`} flex="2 1 560px">
-                <Legend items={[{ kind: "obs", label: "Actual" }, { kind: "pred", label: "Predicted (CatBoost)" }]} />
-                <Async state={p}>{(pts) => {
-                  const last = pts.slice(-60);
-                  return <LineChart label={`Actual versus CatBoost-predicted PM2.5 for ${loc?.name}`} series={[
-                    { name: "Actual", points: last.map((q) => ({ x: ts(q.targetDate), y: q.actual })) },
-                    { name: "Predicted", dashed: true, color: "#0E6B63", width: 2.4, points: last.map((q) => ({ x: ts(q.targetDate), y: q.predicted })) }]}
-                    xTicks={dateTicks(ts(last[0].targetDate), ts(last[last.length - 1].targetDate))} />;
-                }}</Async>
-              </Card>
-              <Card title="Predicted vs actual" id="sc-h" hint="Test days, dashed line is a perfect match" flex="1 1 340px">
+              <Async state={p}>{(pts) => <ActualVsPredicted pts={pts} city={loc?.name ?? ""} h={h} />}</Async>
+              <Card title="Predicted vs actual" id="sc-h" hint={`All test days, ${daysAhead(h)}. Dashed line is a perfect match.`} flex="1 1 340px">
                 <Async state={p}>{(pts) => <Scatter label={`Predicted versus actual PM2.5 for ${loc?.name} on test days`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async>
               </Card>
             </div>
             <div className="row">
-              <Card title="Model comparison" id="cmp-h" chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>} hint={`Fitted on ${split.trainStart.slice(0, 4)}–${Number(split.trainEnd.slice(0, 4)) - 1}, validated on ${Number(split.trainEnd.slice(0, 4))}, scored once on ${split.valEnd.slice(0, 4)}–${split.testEnd.slice(0, 4)}`} flex="3 1 600px">
+              <Card title="Model comparison" id="cmp-h" chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>} hint={`${daysAhead(h)[0].toUpperCase()}${daysAhead(h).slice(1)}, ${d.iterations} trees. Fitted on ${split.trainStart.slice(0, 4)}–${Number(split.trainEnd.slice(0, 4)) - 1}, validated on ${Number(split.trainEnd.slice(0, 4))}, scored once on ${split.valEnd.slice(0, 4)}–${split.testEnd.slice(0, 4)}`} flex="3 1 600px">
                 <div className="tablewrap"><table aria-labelledby="cmp-h" style={{ minWidth: 620 }}>
                   <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th><th>RMSE vs baseline</th></tr></thead>
                   <tbody>{rows.map(([k, name]) => {
@@ -64,7 +171,7 @@ export function Model() {
                         <td style={{ color: "var(--muted)" }}>{k === "persistence" ? "baseline" : `${fmt(t.rmseImprovementPct)}%`}</td>
                       </tr>);
                   })}</tbody></table></div>
-                <p style={{ fontSize: 15, color: "var(--muted)" }}>The blend baseline mixes today's PM2.5 (55%) with that city's usual level for the month (45%).</p>
+                <p style={{ fontSize: 15, color: "var(--muted)" }}>Same as today: predict today's PM2.5. Usual level: that city's 2015–2022 average for the target day's month. Blend: 55% today plus 45% usual level.</p>
               </Card>
               <Card title="Chronological data split" id="vs-h" hint="Split by date, never shuffled" flex="2 1 340px">
                 <div style={{ display: "flex", height: 22, borderRadius: 6, overflow: "hidden", gap: 2 }}>
@@ -78,7 +185,7 @@ export function Model() {
               </Card>
             </div>
             <div className="row">
-              <Card title={`${loc?.primary ? "Dallas-specific performance" : `${loc?.name} performance`}`} id="st-h" hint="CatBoost error on test days, grouped by actual PM2.5" flex="3 1 520px">
+              <Card title={`${loc?.primary ? "Dallas-specific performance" : `${loc?.name} performance`}`} id="st-h" hint={`CatBoost error on test days, ${daysAhead(h)}, grouped by actual PM2.5`} flex="3 1 520px">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   {d.byLevel.map((b) => (
                     <div key={b.level} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
@@ -90,12 +197,12 @@ export function Model() {
                 {d.byLevel.length >= 3 && d.byLevel[2].predictedMean < d.byLevel[2].actualMean - 1 &&
                   <div style={{ background: "var(--bg)", borderRadius: 10, padding: "14px 16px", fontSize: 15, lineHeight: 1.5 }}>On the highest-pollution days the model predicts lower than what happened (about {fmt(d.byLevel[2].predictedMean)} vs {fmt(d.byLevel[2].actualMean)}). It is better on ordinary days.</div>}
               </Card>
-              <Card title="Error by season" id="sea-h" hint={`Mean absolute error (µg/m³) by season of the predicted day, ${loc?.name}`} flex="2 1 360px">
+              <Card title="Error by season" id="sea-h" hint={`Mean absolute error (µg/m³) by season of the predicted day, ${loc?.name}, ${daysAhead(h)}`} flex="2 1 360px">
                 <ColumnBars items={d.bySeason.map((s) => ({ label: s.season, value: s.mae }))} />
               </Card>
             </div>
             <div className="row">
-              <Card title="Performance by location" id="pl-h" hint="Test MAE for each location. Select a row to focus the page on it." flex="2 1 420px">
+              <Card title="Performance by location" id="pl-h" hint={`Test MAE for each location, ${daysAhead(h)}. Select a row to focus the page on it.`} flex="2 1 420px">
                 <div style={{ maxHeight: 420, overflow: "auto" }}>
                   <table aria-labelledby="pl-h"><thead><tr><th>Location</th><th>CatBoost MAE</th><th>Baseline MAE</th></tr></thead>
                     <tbody>{d.perLocation.map((r) => (
@@ -103,7 +210,7 @@ export function Model() {
                         <td style={{ fontWeight: 500 }}>{r.name}</td><td className="m">{fmt(r.mae, 2)}</td><td className="m" style={{ color: "var(--muted)" }}>{fmt(r.persistenceMae, 2)}</td></tr>))}</tbody></table>
                 </div>
               </Card>
-              <Card title="Feature importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} hint="What the model relied on, not what causes pollution" flex="1 1 380px">
+              <Card title="Feature importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} hint={`What the ${daysAhead(h)} model relied on, not what causes pollution`} flex="1 1 380px">
                 <Async state={imp}>{(rows) => <BarRows rows={rows.slice(0, 10).map((r) => ({ name: r.label, value: r.importance }))} />}</Async>
               </Card>
             </div>

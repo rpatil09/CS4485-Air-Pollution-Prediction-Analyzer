@@ -67,14 +67,26 @@ def _rolling_mean(df: pd.DataFrame, window: str) -> np.ndarray:
     return out.to_numpy()
 
 
-def build_features(df: pd.DataFrame, city_columns: list[str] | None = None):
+def target(h: int) -> str:
+    """Column holding the PM2.5 measured h calendar days after the row's date (NaN when that day is missing)."""
+    return f"pm25_h{h}"
+
+
+def build_features(df: pd.DataFrame, city_columns: list[str] | None = None, horizons: int = 7):
     """Return (frame_with_features, feature_list, city_columns).
 
     Pass city_columns (saved at training time) when building features for inference, so the one-hot
-    city columns match what the model saw.
+    city columns match what the model saw. Also adds one target column per forecast horizon (1..horizons days ahead),
+    looked up by exact calendar date so a gap in the record never shifts a target onto the wrong day.
     """
     df = df.sort_values(["city", "date"]).reset_index(drop=True).copy()
     g = df.groupby("city")
+
+    by_day = df.set_index(["city", "date"])["pm25"]
+    by_day = by_day[~by_day.index.duplicated()]
+    for h in range(1, horizons + 1):
+        ahead = pd.MultiIndex.from_arrays([df["city"], df["date"] + pd.Timedelta(days=h)])
+        df[target(h)] = by_day.reindex(ahead).to_numpy()
 
     df["pm25_tomorrow"] = g["pm25"].shift(-1)
     df["pm25_lag1"] = df["pm25"]
