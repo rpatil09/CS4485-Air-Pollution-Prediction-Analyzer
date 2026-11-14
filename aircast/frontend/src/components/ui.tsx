@@ -33,7 +33,19 @@ export const TitleBlock = ({ title, sub, right }: { title: string; sub: ReactNod
   <div className="titleblock"><div><h1>{title}</h1><p className="sub">{sub}</p></div>{right}</div>
 );
 
-export function Legend({ items }: { items: { kind: "obs" | "pred" | "good" | "div"; label: string }[] }) {
+/** Dropdown for how many days ahead (1 = tomorrow). */
+export function HorizonSelect({ value, onChange, max = 7, id = "horizon", label = "Days ahead" }: { value: number; onChange: (h: number) => void; max?: number; id?: string; label?: string }) {
+  return (
+    <div className="field" style={{ flex: "1 1 180px" }}>
+      <label className="lbl" htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {Array.from({ length: max }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{h === 1 ? "Day 1 (tomorrow)" : `Day ${h}`}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function Legend({ items }: { items: { kind: "obs" | "pred" | "good" | "div" | "band"; label: string }[] }) {
   return (
     <div className="legend">
       {items.map((i) => (
@@ -43,6 +55,7 @@ export function Legend({ items }: { items: { kind: "obs" | "pred" | "good" | "di
             {i.kind === "pred" && <path d="M0 6h24" stroke="#0E6B63" strokeWidth="2.4" strokeDasharray="5 3" />}
             {i.kind === "good" && <path d="M0 6h24" stroke="#2E9A58" strokeWidth="1.8" strokeDasharray="1 4" strokeLinecap="round" />}
             {i.kind === "div" && <path d="M12 0v12" stroke="#566663" strokeWidth="1.6" />}
+            {i.kind === "band" && <rect x="0" y="1" width="24" height="10" rx="2" fill="#0E6B63" fillOpacity="0.18" />}
           </svg>
           {i.label}
         </span>

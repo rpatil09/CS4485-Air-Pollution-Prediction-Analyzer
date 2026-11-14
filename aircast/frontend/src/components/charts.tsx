@@ -13,10 +13,12 @@ function niceMax(v: number) {
 export function LineChart(p: {
   series: Series[]; label: string; xTicks: { x: number; label: string }[]; refY?: number; divider?: { x: number; label: string };
   mark?: Pt & { text: string }; yMax?: number; xDomain?: [number, number];
+  /** Shaded range drawn under the lines, e.g. a forecast range. */
+  band?: { x: number; lo: number; hi: number }[];
 }) {
   const xs = p.series.flatMap((s) => s.points.map((q) => q.x)).concat(p.mark ? [p.mark.x] : []);
   const [x0, x1] = p.xDomain ?? [Math.min(...xs), Math.max(...xs)];
-  const ymax = p.yMax ?? niceMax(Math.max(...p.series.flatMap((s) => s.points.map((q) => q.y)), p.mark?.y ?? 0, p.refY ?? 0) * 1.05);
+  const ymax = p.yMax ?? niceMax(Math.max(...p.series.flatMap((s) => s.points.map((q) => q.y)), ...(p.band ?? []).map((b) => b.hi), p.mark?.y ?? 0, p.refY ?? 0) * 1.05);
   const X = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R);
   const Y = (v: number) => H - B - (v / ymax) * (H - B - T);
   const ticks = [0, 1, 2, 3, 4].map((i) => (ymax / 4) * i);
@@ -24,6 +26,10 @@ export function LineChart(p: {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={p.label} style={{ display: "block" }}>
       <g stroke="#E6ECEA">{ticks.map((t) => <path key={t} d={`M${L} ${Y(t)}H${W - R}`} />)}</g>
       <g fontSize="13" fill="#566663" textAnchor="end">{ticks.map((t) => <text key={t} x={L - 8} y={Y(t) + 4}>{Math.round(t)}</text>)}</g>
+      {p.band && p.band.length > 1 && (
+        <polygon fill="#0E6B63" fillOpacity="0.14"
+          points={[...p.band.map((b) => `${X(b.x).toFixed(1)},${Y(b.hi).toFixed(1)}`), ...[...p.band].reverse().map((b) => `${X(b.x).toFixed(1)},${Y(b.lo).toFixed(1)}`)].join(" ")} />
+      )}
       {p.refY != null && <path d={`M${L} ${Y(p.refY)}H${W - R}`} stroke="#2E9A58" strokeWidth="1.8" strokeDasharray="1 4" strokeLinecap="round" />}
       {p.divider && (<>
         <path d={`M${X(p.divider.x)} 8V${H - B}`} stroke="#566663" strokeWidth="1.6" />

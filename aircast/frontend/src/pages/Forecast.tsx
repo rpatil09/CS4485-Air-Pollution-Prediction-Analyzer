@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { api } from "../api";
 import { fmt, longDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, ErrorPanel, Foot, Legend, LoadingPanel, LocationSelect, PollutantSeg, Tile, TitleBlock } from "../components/ui";
+import { Async, BarRows, Card, Chip, ErrorPanel, Foot, HorizonSelect, Legend, LoadingPanel, LocationSelect, PollutantSeg, Tile, TitleBlock } from "../components/ui";
+import type { ForecastDay } from "../types";
 import { ColumnBars, LineChart, dateTicks } from "../components/charts";
 import { MONTH_NAMES } from "../format";
 
@@ -13,23 +15,46 @@ const CAT_STYLE: Record<string, { bg: string; fg: string; dot: string }> = {
 };
 const WEATHER = new Set(["tmax_c", "tmin_c", "prcp_mm", "awnd_ms", "wsf2_ms"]);
 const groupColor = (f: string) => (f.startsWith("pm25") ? "#0E6B63" : WEATHER.has(f) ? "#5B8DB8" : "#9AA8A5");
+const dayLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+function AqiPill({ aqi, category, small }: { aqi: number; category: string; small?: boolean }) {
+  const c = CAT_STYLE[category] ?? CAT_STYLE.Unhealthy;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: c.bg, color: c.fg, borderRadius: 999, padding: small ? "3px 10px" : "7px 14px", fontSize: small ? 13 : 16, fontWeight: 600 }}>
+      <span style={{ width: small ? 8 : 10, height: small ? 8 : 10, borderRadius: "50%", background: c.dot }} />AQI {aqi}{small ? "" : ` · ${category}`}
+    </span>
+  );
+}
+
+function DayCard({ d }: { d: ForecastDay }) {
+  return (
+    <div className="tile" style={{ gap: 6 }}>
+      <div className="t"><span>{d.horizon === 1 ? "Tomorrow" : `Day ${d.horizon}`}</span></div>
+      <div style={{ fontSize: 14, color: "var(--muted)" }}>{dayLabel(d.date)}</div>
+      <div className="v"><b>{fmt(d.value)}</b><span>µg/m³</span></div>
+      <div style={{ fontSize: 13, color: "var(--muted)" }}>Likely {fmt(d.low)}–{fmt(d.high)}</div>
+      <div><AqiPill aqi={d.aqi} category={d.category} small /></div>
+    </div>
+  );
+}
 
 export function Forecast() {
   const { locId, loc } = useLocation2();
   const f = useApi(() => api.forecast(locId), [locId]);
   const h = useApi(() => api.history(locId, 30), [locId]);
-  const imp = useApi(() => api.importance(), []);
+  const [fiH, setFiH] = useState(1);
+  const imp = useApi(() => api.importance(fiH), [fiH]);
   const tr = useApi(() => api.trends(locId), [locId]);
   const m = useApi(() => api.metrics(locId), [locId]);
   const today = new Date().toISOString().slice(0, 10);
   const fc = f.data;
-  const cat = fc ? CAT_STYLE[fc.category] ?? CAT_STYLE.Unhealthy : null;
+  const pct = fc?.interval ? Math.round(fc.interval.level * 100) : 80;
 
   return (
     <>
-      <TitleBlock title="Forecast" sub={`${loc?.name ?? ""}, Texas · next-day average PM2.5`} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
+      <TitleBlock title="Forecast" sub={`${loc?.name ?? ""}, Texas · daily average PM2.5 for the next 7 days`} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
       <div className="controls"><LocationSelect /><PollutantSeg />
-        <div className="field auto"><span className="lbl">Forecast target</span><div style={{ height: 44, display: "flex", alignItems: "center", padding: "0 14px", border: "1px solid var(--teal-b)", background: "var(--teal-l)", borderRadius: 10, fontSize: 15, fontWeight: 600, color: "var(--teal-d)" }}>Next day, validated</div></div>
+        <div className="field auto"><span className="lbl">Forecast target</span><div style={{ height: 44, display: "flex", alignItems: "center", padding: "0 14px", border: "1px solid var(--teal-b)", background: "var(--teal-l)", borderRadius: 10, fontSize: 15, fontWeight: 600, color: "var(--teal-d)" }}>Next 7 days, each tested</div></div>
       </div>
       {fc && fc.predictionDate < today && (
         <div className="banner" role="note">This dataset is historical. The latest record is {longDate(fc.lastObservation)}, so “tomorrow” means {longDate(fc.predictionDate)}, not today.</div>
@@ -46,9 +71,7 @@ export function Forecast() {
                   <span style={{ fontSize: 17, color: "var(--muted)" }}>µg/m³</span>
                 </div>
               </div>
-              <div style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 8, background: cat!.bg, color: cat!.fg, borderRadius: 999, padding: "7px 14px", fontSize: 16, fontWeight: 600 }}>
-                <span style={{ width: 10, height: 10, borderRadius: "50%", background: cat!.dot }} />AQI {fc.aqi} · {fc.category}
-              </div>
+              <div style={{ alignSelf: "flex-start" }}><AqiPill aqi={fc.aqi} category={fc.category} /></div>
               <div>
                 <div style={{ position: "relative", paddingTop: 12 }}>
                   <svg width="12" height="8" viewBox="0 0 12 8" style={{ position: "absolute", left: `${Math.min(fc.aqi / 200, 1) * 100}%`, top: 0, marginLeft: -6 }} aria-hidden="true"><path d="M0 0h12L6 8z" fill="#10201E" /></svg>
@@ -61,34 +84,59 @@ export function Forecast() {
               <dl className="dl" style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
                 <dt>Last data observation</dt><dd>{longDate(fc.lastObservation)}</dd>
                 <dt>Model used</dt><dd>{fc.model}</dd>
-                <dt>Prediction interval</dt><dd style={{ color: "var(--muted)", fontWeight: 400 }}>{fc.interval ? "See API" : "Not produced by this model"}</dd>
+                <dt>Likely range ({pct}%)</dt><dd>{fc.interval ? `${fmt(fc.interval.low)}–${fmt(fc.interval.high)} µg/m³` : "Not available"}</dd>
               </dl>
               <details style={{ fontSize: 14, color: "var(--muted)", lineHeight: 1.5 }}>
                 <summary style={{ fontWeight: 600, color: "var(--ink)" }}>How accurate is this?</summary>
-                <p style={{ marginTop: 8 }}>{m.data?.overall.testLocation
-                  ? `On the 2024–2025 test period this model missed the next-day value in ${loc?.name} by ${fmt(m.data.overall.testLocation.catboost.mae, 1)} µg/m³ on average (MAE). That is a measured error, not a prediction interval for this single forecast.`
-                  : "A measured test error will show here once the model has been scored for this location."}</p>
+                {m.data?.horizons.length ? (
+                  <>
+                    <p style={{ marginTop: 8 }}>Average miss (MAE) in {loc?.name} on 2024–2025 test days, by how far ahead the forecast was made:</p>
+                    <ul className="plain" style={{ marginTop: 6 }}>
+                      {m.data.horizons.map((x) => <li key={x.horizon}>Day {x.horizon}: {fmt(x.catboost.mae, 1)} µg/m³ <span>(usual level for the month: {fmt(x.climatology.mae, 1)})</span></li>)}
+                    </ul>
+                    <p style={{ marginTop: 6 }}>The likely range comes from how far off the model was on 2023 days. It held the real value on about {Math.round(100 * m.data.horizons[0].coverage)}% of test days here.</p>
+                  </>
+                ) : <p style={{ marginTop: 8 }}>A measured test error will show here once the model has been scored for this location.</p>}
               </details>
             </>
           )}
         </section>
         <Card title="Observed and predicted PM2.5" id="ch-h" hint={fc ? `${loc?.name}, last 30 records to ${longDate(fc.lastObservation)}` : loc?.name} flex="2 1 560px">
-          <Legend items={[{ kind: "obs", label: "Observed" }, { kind: "pred", label: "Predicted" }, { kind: "div", label: "Forecast begins" }, { kind: "good", label: "Good-air limit 9.0" }]} />
+          <Legend items={[{ kind: "obs", label: "Observed" }, { kind: "pred", label: "Predicted" }, { kind: "band", label: `Likely range (${pct}%)` }, { kind: "div", label: "Forecast begins" }, { kind: "good", label: "Good-air limit 9.0" }]} />
           <Async state={h} label="Loading history…">{(hist) => {
             const obs = hist.map((p) => ({ x: ts(p.date), y: p.pm25 }));
             const last = obs[obs.length - 1];
-            const px = fc ? ts(fc.predictionDate) : null;
-            const x0 = obs[0].x, x1 = px ?? last.x;
+            const days = fc?.days ?? [];
+            const pred = days.map((d) => ({ x: ts(d.date), y: d.value }));
+            const x0 = obs[0].x, x1 = pred.length ? pred[pred.length - 1].x : last.x;
             return (
-              <LineChart label={`Daily PM2.5 for ${loc?.name}, solid for observed values${fc ? `, with a dashed prediction of ${fmt(fc.value)} for ${fc.predictionDate} after the Forecast begins line` : ""}`}
-                series={[{ name: "Observed", points: obs }, ...(fc && px ? [{ name: "Predicted", dashed: true, color: "#0E6B63", width: 2.4, points: [last, { x: px, y: fc.value }] }] : [])]}
+              <LineChart label={`Daily PM2.5 for ${loc?.name}, solid for observed values${days.length ? `, then dashed predictions for the next ${days.length} days, from ${fmt(days[0].value)} tomorrow to ${fmt(days[days.length - 1].value)} on day ${days.length}` : ""}`}
+                series={[{ name: "Observed", points: obs }, ...(pred.length ? [{ name: "Predicted", dashed: true, color: "#0E6B63", width: 2.4, dots: true, points: [last, ...pred] }] : [])]}
+                band={days.length ? [{ x: last.x, lo: last.y, hi: last.y }, ...days.map((d) => ({ x: ts(d.date), lo: d.low, hi: d.high }))] : undefined}
                 refY={9} xDomain={[x0, x1 + (x1 - x0) * 0.02]} xTicks={dateTicks(x0, x1)}
-                divider={px ? { x: (last.x + px) / 2, label: "Forecast begins" } : undefined}
-                mark={fc && px ? { x: px, y: fc.value, text: `Predicted ${fmt(fc.value)}` } : undefined} />
+                divider={pred.length ? { x: (last.x + pred[0].x) / 2, label: "Forecast begins" } : undefined} />
             );
           }}</Async>
         </Card>
       </div>
+      {fc && fc.days.length > 0 && (
+        <section aria-labelledby="wk-h" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div><h2 id="wk-h">7-Day Outlook</h2>
+            <p className="hint" style={{ fontSize: 15 }}>Each day has its own model, made from {longDate(fc.lastObservation)} data. Further days are less certain, so their ranges are wider.</p></div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
+            {fc.days.map((d) => <DayCard key={d.horizon} d={d} />)}
+            {fc.weekly && (
+              <div className="tile hl" style={{ gap: 6 }}>
+                <div className="t"><span>Week average</span></div>
+                <div style={{ fontSize: 14, color: "var(--muted)" }}>{dayLabel(fc.weekly.start)} – {dayLabel(fc.weekly.end)}</div>
+                <div className="v"><b>{fmt(fc.weekly.value)}</b><span>µg/m³</span></div>
+                <div style={{ fontSize: 13, color: "var(--muted)" }}>Average of the 7 days</div>
+                <div><AqiPill aqi={fc.weekly.aqi} category={fc.weekly.category} small /></div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       {fc && (
         <section aria-labelledby="lo-h" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div><h2 id="lo-h">Latest Available Observation</h2>
@@ -105,6 +153,7 @@ export function Forecast() {
       <div className="row">
         <Card title="Model Feature Importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} flex="3 1 480px"
           hint="Overall importance in the CatBoost model, not an explanation of this one prediction.">
+          <div style={{ maxWidth: 260 }}><HorizonSelect id="fi-horizon" label="Model for" value={fiH} onChange={setFiH} max={fc?.days.length || 7} /></div>
           <Async state={imp}>{(rows) => {
             const top = rows.slice(0, 8);
             return (
@@ -129,7 +178,7 @@ export function Forecast() {
         </Card>
       </div>
       <p role="note" style={{ fontSize: 14, color: "var(--muted)", borderTop: "1px solid var(--line)", paddingTop: 16 }}>This forecast is an estimate produced for academic and research purposes. It is not an official health advisory.</p>
-      <Foot left="Data: US EPA AQS and NOAA weather. Only the next-day forecast is validated." right="" />
+      <Foot left="Data: US EPA AQS and NOAA weather. Every day of the 7-day forecast is scored on 2024–2025 test days." right="" />
     </>
   );
 }

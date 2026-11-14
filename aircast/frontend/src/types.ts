@@ -12,12 +12,15 @@ export interface Latest {
   date: string; pm25: number; tavgC: number | null; tmaxC: number | null; tminC: number | null;
   windMs: number | null; precipMm: number | null; avg7Pm25: number | null; source: string;
 }
+export interface ForecastDay { horizon: number; date: string; value: number; low: number; high: number; aqi: number; category: string }
 export interface Forecast {
   location: string; value: number; aqi: number; category: string; predictionDate: string; lastObservation: string;
-  model: string; trainedAt: string | null; interval: null | Record<string, number>; latest: Latest;
+  model: string; trainedAt: string | null; interval: null | { low: number; high: number; level: number }; latest: Latest;
+  days: ForecastDay[]; weekly: { start: string; end: string; value: number; aqi: number; category: string } | null;
 }
 export interface HistoryPoint { date: string; pm25: number; tmaxC: number | null; tminC: number | null; prcpMm: number | null; awndMs: number | null }
-export interface PredictionPoint { targetDate: string; actual: number; predicted: number; persistence: number }
+export interface PredictionPoint { horizon: number; targetDate: string; actual: number; predicted: number; low: number | null; high: number | null; persistence: number }
+export interface HorizonScores { horizon: number; n: number; catboost: Scores; persistence: Scores; climatology: Scores; coverage: number }
 export interface DataQuality {
   location: string;
   station: { epaSiteId: string | null; epaName: string | null; epaPoc: number | null; epaLat: number | null; epaLon: number | null;
@@ -35,7 +38,9 @@ export interface Trends {
 }
 export interface Scores { mae: number; rmse: number; r2: number | null; n: number; rmseImprovementPct?: number; maeImprovementPct?: number }
 export interface Metrics {
-  model: string; trainedAt: string; scope: string;
+  model: string; trainedAt: string; scope: string; horizon: number; iterations: number;
+  interval: { level: number; testCoverage: number; testMeanWidth: number };
+  horizons: HorizonScores[];
   split: { trainEnd: string; valEnd: string; trainRows: number; valRows: number; testRows: number; trainStart: string; testEnd: string };
   overall: {
     validation: Record<string, Scores>; test: Record<string, Scores>;

@@ -1,6 +1,15 @@
 {
   "model": "CatBoost",
-  "trained_at": "2026-11-08T17:18:58+00:00",
+  "trained_at": "2026-11-14T03:50:46+00:00",
+  "horizons": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
   "features": [
     "pm25_lag1",
     "tmax_c",
@@ -99,6 +108,15 @@
     "thread_count": -1,
     "allow_writing_files": false
   },
+  "iterations_by_horizon": {
+    "1": 418,
+    "2": 285,
+    "3": 270,
+    "4": 341,
+    "5": 263,
+    "6": 145,
+    "7": 162
+  },
   "split": {
     "train_end": "2023-01-01",
     "val_end": "2024-01-01",
@@ -107,6 +125,43 @@
     "test_rows": 14967,
     "train_start": "2015-01-01",
     "test_end": "2025-12-30"
+  },
+  "split_by_horizon": {
+    "1": {
+      "train_rows": 31823,
+      "val_rows": 7494,
+      "test_rows": 14967
+    },
+    "2": {
+      "train_rows": 31490,
+      "val_rows": 7413,
+      "test_rows": 14796
+    },
+    "3": {
+      "train_rows": 33297,
+      "val_rows": 7348,
+      "test_rows": 14718
+    },
+    "4": {
+      "train_rows": 31116,
+      "val_rows": 7290,
+      "test_rows": 14575
+    },
+    "5": {
+      "train_rows": 31018,
+      "val_rows": 7249,
+      "test_rows": 14492
+    },
+    "6": {
+      "train_rows": 34059,
+      "val_rows": 7202,
+      "test_rows": 14470
+    },
+    "7": {
+      "train_rows": 30895,
+      "val_rows": 7163,
+      "test_rows": 14370
+    }
   },
   "load_info": {
     "duplicate_rows_dropped": 0,
