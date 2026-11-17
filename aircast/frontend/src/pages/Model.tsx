@@ -4,6 +4,7 @@ import { MONTH_NAMES, fmt, int, shortDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
 import { Async, BarRows, Card, Chip, Foot, HorizonSelect, Legend, LocationSelect, Tile, TitleBlock } from "../components/ui";
 import { ColumnBars, LineChart, Scatter, dateTicks, type Pt, type Series } from "../components/charts";
+import { WeeklyModel } from "../components/WeeklyModel";
 import type { HorizonScores, Metrics, PredictionPoint } from "../types";
 
 const daysAhead = (h: number) => (h === 1 ? "1 day ahead" : `${h} days ahead`);
@@ -135,13 +136,19 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
 
 export function Model() {
   const { locId, loc, setLocId } = useLocation2();
+  const [view, setView] = useState<"daily" | "weekly">("daily");
   const [h, setH] = useState(1);
   const m = useApi(() => api.metrics(locId, h), [locId, h]);
   const p = useApi(() => api.predictions(locId, 1000, h), [locId, h]);
   const imp = useApi(() => api.importance(h), [h]);
   return (
     <>
-      <TitleBlock title="Model Evaluation" sub="PM2.5 1 to 7 days ahead · CatBoost vs simple baselines · test period used once" right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
+      <TitleBlock title="Model Evaluation" sub={view === "daily" ? "PM2.5 1 to 7 days ahead · CatBoost vs simple baselines · test period used once" : "Next week's median PM2.5 · CatBoost vs simple baselines · test weeks used once"} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
+      <div className="seg" role="group" aria-label="Forecast type" style={{ marginBottom: 16 }}>
+        <button type="button" aria-pressed={view === "daily"} onClick={() => setView("daily")}>Daily forecasts</button>
+        <button type="button" aria-pressed={view === "weekly"} onClick={() => setView("weekly")}>Weekly predictions</button>
+      </div>
+      {view === "weekly" ? <WeeklyModel /> : <>
       <div className="banner" role="note"><b>All numbers are real model output</b> from the trained CatBoost models, measured on days they never saw. Settings were tuned on 2023 only.</div>
       <div className="controls"><LocationSelect /><HorizonSelect value={h} onChange={setH} /></div>
       <Async state={m} label="Loading model scores…">{(d) => {
@@ -217,7 +224,8 @@ export function Model() {
           </>
         );
       }}</Async>
-      <Foot left="Metrics are measured on test days the model never saw. Features use today or earlier only." />
+      </>}
+      <Foot left={view === "daily" ? "Metrics are measured on test days the model never saw. Features use today or earlier only." : "Metrics are measured on test weeks the model never saw. Features use the current week or earlier only."} />
       {void shortDate}
     </>
   );
