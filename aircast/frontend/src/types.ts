@@ -51,3 +51,19 @@ export interface Metrics {
   byLevel: { level: string; share: number; n: number; actualMean: number; predictedMean: number; mae: number }[];
 }
 export interface Importance { feature: string; label: string; importance: number }
+
+export interface WeeklyPrediction {
+  weekStart: string; targetWeekStart: string; targetWeekEnd: string;
+  actual: number; predicted: number; low: number; high: number; persistence: number;
+}
+export interface WeeklyMetrics {
+  model: string; trainedAt: string; target: string; scope: string;
+  split: { trainEnd: string; valEnd: string; trainRows: number; valRows: number; testRows: number; testFirstWeek: string; testLastWeek: string };
+  aggregation: Record<string, string | number>;
+  skewBeforeAfter: Record<string, { dailySkew: number; weeklySkew: number; weeklyColumn: string } | { dailyMax: number; weeklyMedianMax: number }>;
+  interval: { level: number; testCoverage: number; testMeanWidth: number };
+  overall: { validation: Record<string, Scores>; test: Record<string, Scores>; testLocation?: Scores };
+  bySeason: ({ season: string } & Scores)[];
+  perLocation: ({ id: string; name: string; persistenceMae: number } & Scores)[];
+  featureImportance: Importance[];
+}

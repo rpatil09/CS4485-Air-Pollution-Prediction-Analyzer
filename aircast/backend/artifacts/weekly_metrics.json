@@ -1,0 +1,461 @@
+{
+  "meta": {
+    "model": "CatBoost",
+    "trained_at": "2026-11-17T04:29:49+00:00",
+    "target": "next week's median PM2.5 (ug/m3), Monday to Sunday weeks",
+    "features": [
+      "pm25_med",
+      "pm25_p90",
+      "pm25_prev_med",
+      "pm25_med4",
+      "tmax_med",
+      "tmin_med",
+      "awnd_med",
+      "wsf2_med",
+      "rain_days",
+      "prcp_total",
+      "smoke_days",
+      "fog_days",
+      "season_sin",
+      "season_cos",
+      "city_Baytown",
+      "city_College Station",
+      "city_Corpus Christi",
+      "city_Dallas",
+      "city_Deer Park",
+      "city_Denton",
+      "city_Edinburg",
+      "city_El Paso",
+      "city_Fort Worth",
+      "city_Galveston",
+      "city_Houston",
+      "city_Leon Valley",
+      "city_Lubbock",
+      "city_Lytle",
+      "city_Mission",
+      "city_Odessa",
+      "city_Port Arthur",
+      "city_San Antonio",
+      "city_South Padre Island",
+      "city_Temple",
+      "city_Texarkana",
+      "city_West Orange",
+      "tx_med_others",
+      "west_med"
+    ],
+    "city_columns": [
+      "city_Baytown",
+      "city_College Station",
+      "city_Corpus Christi",
+      "city_Dallas",
+      "city_Deer Park",
+      "city_Denton",
+      "city_Edinburg",
+      "city_El Paso",
+      "city_Fort Worth",
+      "city_Galveston",
+      "city_Houston",
+      "city_Leon Valley",
+      "city_Lubbock",
+      "city_Lytle",
+      "city_Mission",
+      "city_Odessa",
+      "city_Port Arthur",
+      "city_San Antonio",
+      "city_South Padre Island",
+      "city_Temple",
+      "city_Texarkana",
+      "city_West Orange"
+    ],
+    "catboost_params": {
+      "iterations": 418,
+      "depth": 8,
+      "learning_rate": 0.03,
+      "loss_function": "RMSE",
+      "random_seed": 42,
+      "thread_count": -1,
+      "allow_writing_files": false
+    },
+    "aggregation": {
+      "min_days_per_week": 4,
+      "prcp_day_cap_mm": 50.0,
+      "rain_day_mm": 1.0,
+      "pm25": "median (+ 90th percentile as a feature)",
+      "wind_gust_temp": "median",
+      "rain": "rainy-day count + capped total",
+      "smoke_fog": "day counts"
+    },
+    "skew_before_after": {
+      "pm25": {
+        "daily_skew": 5.05,
+        "weekly_skew": 4.7,
+        "weekly_column": "pm25_med"
+      },
+      "wind": {
+        "daily_skew": 0.7,
+        "weekly_skew": 0.47,
+        "weekly_column": "awnd_med"
+      },
+      "gust": {
+        "daily_skew": 0.9,
+        "weekly_skew": 0.4,
+        "weekly_column": "wsf2_med"
+      },
+      "rain": {
+        "daily_skew": 8.96,
+        "weekly_skew": 2.55,
+        "weekly_column": "prcp_total"
+      },
+      "smoke": {
+        "daily_skew": 1.45,
+        "weekly_skew": 0.78,
+        "weekly_column": "smoke_days"
+      },
+      "pm25_daily_max_vs_weekly_median_max": {
+        "daily_max": 228.6,
+        "weekly_median_max": 123.8
+      }
+    },
+    "split": {
+      "train_end": "2023-01-01",
+      "val_end": "2024-01-01",
+      "train_rows": 4605,
+      "val_rows": 1056,
+      "test_rows": 2136,
+      "test_first_week": "2024-01-01",
+      "test_last_week": "2025-12-15"
+    },
+    "weeks_dropped_for_missing_days": 2339,
+    "load_info": {
+      "duplicate_rows_dropped": 0,
+      "duplicates_by_city": {}
+    }
+  },
+  "metrics": {
+    "validation": {
+      "catboost": {
+        "mae": 2.5575872916150386,
+        "rmse": 3.575727395669203,
+        "n": 1056,
+        "r2": 0.24462197391813667
+      },
+      "persistence": {
+        "mae": 3.0176136363636368,
+        "rmse": 4.199683846150546,
+        "n": 1056,
+        "r2": -0.042002446980762054
+      },
+      "climatology": {
+        "mae": 2.5990767045454546,
+        "rmse": 3.6791009787711655,
+        "n": 1056,
+        "r2": 0.2003149830078763
+      },
+      "blend": {
+        "mae": 2.5457208806818183,
+        "rmse": 3.5410862650631363,
+        "n": 1056,
+        "r2": 0.25918706470802244
+      }
+    },
+    "test": {
+      "catboost": {
+        "mae": 2.54458080768818,
+        "rmse": 4.705017445220018,
+        "n": 2136,
+        "r2": 0.22406424093222543,
+        "rmse_improvement_pct": 0.04466464676155504,
+        "mae_improvement_pct": 12.106137677628782
+      },
+      "persistence": {
+        "mae": 2.895060861423221,
+        "rmse": 4.7071198636797735,
+        "n": 2136,
+        "r2": 0.22337063834233706
+      },
+      "climatology": {
+        "mae": 2.6672226123595504,
+        "rmse": 5.024797335584174,
+        "n": 2136,
+        "r2": 0.11500586825477077,
+        "rmse_improvement_pct": -6.7488715202603204,
+        "mae_improvement_pct": 7.869894968344976
+      },
+      "blend": {
+        "mae": 2.472392029494382,
+        "rmse": 4.329826272038379,
+        "n": 2136,
+        "r2": 0.3428806842399176,
+        "rmse_improvement_pct": 8.015381009364111,
+        "mae_improvement_pct": 14.599652724435424
+      }
+    },
+    "interval": {
+      "level": 0.8,
+      "edges": [
+        7.303716734780137,
+        9.031271748644594
+      ],
+      "lo": [
+        -2.498744791118765,
+        -2.8021278931952835,
+        -3.662002616781405
+      ],
+      "hi": [
+        3.1403754188688766,
+        5.194075569033304,
+        5.88594567322423
+      ],
+      "test_coverage": 0.802434456928839,
+      "test_mean_width": 7.783989949064518
+    },
+    "by_season": {
+      "Winter": {
+        "mae": 1.5481892078698252,
+        "rmse": 2.1109289357208323,
+        "n": 531,
+        "r2": 0.41366455488811393
+      },
+      "Spring": {
+        "mae": 3.845557528575592,
+        "rmse": 7.742701688314907,
+        "n": 554,
+        "r2": 0.13321246433797118
+      },
+      "Summer": {
+        "mae": 2.798945462114819,
+        "rmse": 3.9909763881357563,
+        "n": 534,
+        "r2": -0.007817920862389194
+      },
+      "Autumn": {
+        "mae": 1.91114195017966,
+        "rmse": 2.488429857499939,
+        "n": 517,
+        "r2": 0.277417475939857
+      }
+    },
+    "by_city": {
+      "Austin": {
+        "mae": 1.9940394547996039,
+        "rmse": 2.442725873762535,
+        "n": 99,
+        "r2": 0.13077186569720667
+      },
+      "Baytown": {
+        "mae": 2.047324195585022,
+        "rmse": 2.9200558871365736,
+        "n": 84,
+        "r2": 0.05493296161572814
+      },
+      "College Station": {
+        "mae": 2.100102113721041,
+        "rmse": 2.9199004118875087,
+        "n": 101,
+        "r2": 0.07357472611533677
+      },
+      "Corpus Christi": {
+        "mae": 3.3142262054637874,
+        "rmse": 4.773290088336433,
+        "n": 65,
+        "r2": 0.2912870070643634
+      },
+      "Dallas": {
+        "mae": 2.169218806934883,
+        "rmse": 2.8044870656763745,
+        "n": 97,
+        "r2": 0.16666385457233546
+      },
+      "Deer Park": {
+        "mae": 2.00635564042247,
+        "rmse": 2.6532297614778337,
+        "n": 103,
+        "r2": 0.09707580763785972
+      },
+      "Denton": {
+        "mae": 1.8527809229520351,
+        "rmse": 2.451223944772935,
+        "n": 88,
+        "r2": 0.2436861964728555
+      },
+      "Edinburg": {
+        "mae": 3.739423560210033,
+        "rmse": 5.784440532976989,
+        "n": 99,
+        "r2": 0.1368198823131448
+      },
+      "El Paso": {
+        "mae": 4.07827082293306,
+        "rmse": 13.731866058659739,
+        "n": 72,
+        "r2": 0.012144375433963628
+      },
+      "Fort Worth": {
+        "mae": 2.062665969316475,
+        "rmse": 2.9975114673216785,
+        "n": 97,
+        "r2": 0.25346606861773935
+      },
+      "Galveston": {
+        "mae": 1.948352096973318,
+        "rmse": 2.5608952055745724,
+        "n": 89,
+        "r2": 0.11800751190910763
+      },
+      "Houston": {
+        "mae": 2.2847692243107343,
+        "rmse": 3.070848581343948,
+        "n": 93,
+        "r2": -0.28885074233459673
+      },
+      "Leon Valley": {
+        "mae": 2.4106364953376844,
+        "rmse": 3.7261122912093776,
+        "n": 99,
+        "r2": 0.19446628097998098
+      },
+      "Lubbock": {
+        "mae": 1.6723538987940858,
+        "rmse": 2.1345475408711,
+        "n": 97,
+        "r2": 0.11060632148246985
+      },
+      "Lytle": {
+        "mae": 2.823250614359676,
+        "rmse": 4.304015392715595,
+        "n": 96,
+        "r2": 0.3148444879711997
+      },
+      "Mission": {
+        "mae": 4.330441961960172,
+        "rmse": 6.95177354209073,
+        "n": 103,
+        "r2": 0.055622141294755956
+      },
+      "Odessa": {
+        "mae": 1.7069510215328367,
+        "rmse": 2.3410727131180744,
+        "n": 90,
+        "r2": 0.14129780360364763
+      },
+      "Port Arthur": {
+        "mae": 2.129511672128655,
+        "rmse": 2.7198860155829165,
+        "n": 100,
+        "r2": 0.09440275930595099
+      },
+      "San Antonio": {
+        "mae": 2.275479556323023,
+        "rmse": 3.3480291021211066,
+        "n": 97,
+        "r2": 0.277023769452697
+      },
+      "South Padre Island": {
+        "mae": 6.5316435983226055,
+        "rmse": 10.624479830548115,
+        "n": 87,
+        "r2": -0.047748269843935764
+      },
+      "Temple": {
+        "mae": 2.047197491004521,
+        "rmse": 2.5899680970543564,
+        "n": 97,
+        "r2": 0.07718136210648319
+      },
+      "Texarkana": {
+        "mae": 1.9854468615766245,
+        "rmse": 2.5672780436199445,
+        "n": 96,
+        "r2": 0.29857323205479513
+      },
+      "West Orange": {
+        "mae": 1.6748933500529604,
+        "rmse": 2.1471399680504115,
+        "n": 87,
+        "r2": 0.03821938691547444
+      }
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "season_cos",
+      "label": "Season (cosine)",
+      "importance": 0.16604
+    },
+    {
+      "feature": "season_sin",
+      "label": "Season (sine)",
+      "importance": 0.14247
+    },
+    {
+      "feature": "west_med",
+      "label": "West Texas median",
+      "importance": 0.10921
+    },
+    {
+      "feature": "smoke_days",
+      "label": "Smoke days",
+      "importance": 0.08903
+    },
+    {
+      "feature": "pm25_med4",
+      "label": "4-week average of weekly medians",
+      "importance": 0.08128
+    },
+    {
+      "feature": "pm25_p90",
+      "label": "This week's 90th percentile PM2.5",
+      "importance": 0.08029
+    },
+    {
+      "feature": "tx_med_others",
+      "label": "Texas median (other cities)",
+      "importance": 0.07353
+    },
+    {
+      "feature": "pm25_prev_med",
+      "label": "Last week's median PM2.5",
+      "importance": 0.04972
+    },
+    {
+      "feature": "pm25_med",
+      "label": "This week's median PM2.5",
+      "importance": 0.03807
+    },
+    {
+      "feature": "prcp_total",
+      "label": "Rain total (days capped)",
+      "importance": 0.02486
+    },
+    {
+      "feature": "tmax_med",
+      "label": "Median max temperature",
+      "importance": 0.02263
+    },
+    {
+      "feature": "awnd_med",
+      "label": "Median wind speed",
+      "importance": 0.02138
+    },
+    {
+      "feature": "wsf2_med",
+      "label": "Median 2-minute gust",
+      "importance": 0.01887
+    },
+    {
+      "feature": "fog_days",
+      "label": "Fog days",
+      "importance": 0.01769
+    },
+    {
+      "feature": "tmin_med",
+      "label": "Median min temperature",
+      "importance": 0.01679
+    },
+    {
+      "feature": "rain_days",
+      "label": "Rainy days",
+      "importance": 0.01384
+    }
+  ]
+}

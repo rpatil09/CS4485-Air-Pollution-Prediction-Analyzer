@@ -36,6 +36,8 @@ class Store:
         self.metrics: dict = {}
         self.importance: list[dict] = []
         self.preds: pd.DataFrame | None = None
+        self.weekly_preds: pd.DataFrame | None = None     # weekly test predictions (optional, from scripts.train_weekly)
+        self.weekly: dict = {}
         self.stations: dict = {}
         self.load_info: dict = {}
         self.city_by_slug: dict[str, str] = {}
@@ -68,6 +70,12 @@ class Store:
                 log.warning("Found an old single next-day model. Retrain for multi-day forecasts: python -m scripts.train")
             log.warning("No trained model in %s. History endpoints work; forecast and metrics return model_not_trained.", art)
             self.feat, self.features, _ = build_features(self.df)
+
+        # Weekly predictions are optional: the daily API works without them
+        self.weekly_preds, self.weekly = None, {}
+        if (art / "weekly_test_predictions.csv").exists() and (art / "weekly_metrics.json").exists():
+            self.weekly_preds = pd.read_csv(art / "weekly_test_predictions.csv", parse_dates=["week", "target_week"])
+            self.weekly = json.loads((art / "weekly_metrics.json").read_text())
 
         # Station info straight from the CSV when it has the columns; stations.json can add or override fields
         self.stations = {}
@@ -250,6 +258,46 @@ class Store:
         return [dict(horizon=h, target_date=str(r.target_date.date()), actual=float(r.actual),
                      predicted=round(float(r.predicted), 3), low=round(float(r.low), 3), high=round(float(r.high), 3),
                      persistence=float(r.pm25_today)) for r in g.itertuples()]
+
+    def _require_weekly(self):
+        if self.weekly_preds is None:
+            raise AircastError(503, "model_not_trained", "No weekly model found. Run: python -m scripts.train_weekly")
+
+    def weekly_predictions(self, loc_id: str, last: int = 26):
+        """Weekly test-period predictions: each row is the week starting `week_start`, predicting the next week's median PM2.5."""
+        c = self.city(loc_id)
+        self._require_weekly()
+        g = self.weekly_preds[self.weekly_preds["city"] == c].sort_values("target_week").tail(last)
+        if g.empty:
+            raise AircastError(404, "no_data", f"No weekly test predictions for {c}.")
+        return [dict(week_start=str(r.week.date()), target_week_start=str(r.target_week.date()),
+                     target_week_end=str((r.target_week + pd.Timedelta(days=6)).date()),
+                     actual=float(r.actual), predicted=round(float(r.predicted), 3),
+                     low=round(float(r.low), 3), high=round(float(r.high), 3),
+                     persistence=float(r.pm25_this_week)) for r in g.itertuples()]
+
+    def _weekly_per_location(self) -> list[dict]:
+        out = []
+        for c, sc in self.weekly["metrics"]["by_city"].items():
+            g = self.weekly_preds[self.weekly_preds["city"] == c]
+            out.append(dict(id=slug(c), name=c, persistence_mae=float(np.abs(g["actual"] - g["pm25_this_week"]).mean()), **sc))
+        return sorted(out, key=lambda d: d["mae"])
+
+    def weekly_metrics(self, loc_id: str | None = None) -> dict:
+        self._require_weekly()
+        w = self.weekly
+        out = dict(model=w["meta"]["model"], trained_at=w["meta"]["trained_at"], target=w["meta"]["target"],
+                   split=w["meta"]["split"], aggregation=w["meta"]["aggregation"],
+                   skew_before_after=w["meta"]["skew_before_after"], interval=w["metrics"]["interval"],
+                   overall={"validation": w["metrics"]["validation"], "test": w["metrics"]["test"]},
+                   by_season=[dict(season=k, **v) for k, v in w["metrics"]["by_season"].items()],
+                   per_location=self._weekly_per_location(),
+                   feature_importance=w["feature_importance"], scope="all locations")
+        if loc_id:
+            c = self.city(loc_id)
+            out["scope"] = c
+            out["overall"]["test_location"] = w["metrics"]["by_city"].get(c)
+        return out
 
     def data_quality(self, loc_id: str) -> dict:
         c = self.city(loc_id)

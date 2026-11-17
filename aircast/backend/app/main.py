@@ -101,6 +101,19 @@ def predictions(loc_id: str, last: int = Query(30, ge=1, le=1000), horizon: int 
     return store.predictions(loc_id, last, horizon)
 
 
+@app.get("/api/locations/{loc_id}/weekly-predictions", response_model=list[S.WeeklyPredictionPoint], responses=ERRORS,
+         tags=["model"])
+def weekly_predictions(loc_id: str, last: int = Query(26, ge=1, le=300)):
+    """Weekly test-period predictions: next week's median PM2.5, from outlier-resistant weekly aggregates."""
+    return store.weekly_predictions(loc_id, last)
+
+
+@app.get("/api/model/weekly-metrics", responses=ERRORS, tags=["model"])
+def weekly_metrics(location: Optional[str] = None):
+    """Weekly model scores (validation, test, by season and location), the aggregation used and skew before/after."""
+    return _camel(store.weekly_metrics(location))
+
+
 @app.get("/api/locations/{loc_id}/data-quality", response_model=S.DataQuality, responses=ERRORS, tags=["data"])
 def data_quality(loc_id: str):
     return store.data_quality(loc_id)

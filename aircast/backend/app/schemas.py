@@ -132,6 +132,17 @@ class PredictionPoint(Api):
     persistence: float
 
 
+class WeeklyPredictionPoint(Api):
+    week_start: str                      # Monday of the week the model read
+    target_week_start: str               # the week being predicted (Monday)
+    target_week_end: str                 # and its Sunday
+    actual: float                        # that week's actual median PM2.5
+    predicted: float
+    low: float
+    high: float
+    persistence: float                   # same-as-this-week baseline
+
+
 class DataQuality(Api):
     location: str
     station: Station
