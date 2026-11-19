@@ -1,7 +1,7 @@
 import { api } from "../api";
 import { fmt, int, longDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, Card, Chip, LocationSelect, PollutantSeg, Tile } from "./ui";
+import { Async, Card, Chip, Fold, LocationSelect, Tile } from "./ui";
 import { ColumnBars, Diverging, Heatmap, LineChart, StackedYears, monthTicks } from "./charts";
 
 export function TrendsSection() {
@@ -12,7 +12,6 @@ export function TrendsSection() {
     <>
       <div className="controls" aria-label="Trend settings">
         <LocationSelect />
-        <PollutantSeg />
       </div>
       <Async state={t} label="Loading trends…">{(d) => {
         const pts = d.monthly.map((m) => ({ x: ts(m.month + "-01"), y: m.avg }));
@@ -34,6 +33,7 @@ export function TrendsSection() {
                 <span>Yearly average</span>{years.map(([y, v]) => <span key={y}>{y} <b className="mono" style={{ color: "var(--ink)" }}>{fmt(v)}</b></span>)}
               </div>
             </Card>
+            <Fold title="More trend charts" hint="Year by month, link with next-day PM2.5, category days per year, weekday pattern">
             <div className="row">
               <Card title="Year by month" id="hm-h" hint="Average PM2.5 (µg/m³). Darker means higher. Dashed means no data." flex="3 1 520px"><Heatmap data={d.heatmap} /></Card>
               <Card title="Relationship with next-day PM2.5" id="co-h" hint="Correlation from −1 to +1. It shows association, not cause." flex="2 1 360px">
@@ -47,11 +47,12 @@ export function TrendsSection() {
                 <ColumnBars items={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((l, i) => ({ label: l, value: d.weekday[i] }))} />
               </Card>
             </div>
+            </Fold>
           </>
         );
       }}</Async>
-      <details className="panel" open>
-        <summary><span>Data Quality and Monitoring Pair</span><Chip kind="real">From dataset</Chip><span style={{ fontSize: 15, fontWeight: 400, color: "var(--muted)" }}>Select to collapse</span></summary>
+      <details className="panel">
+        <summary><span>Data Quality and Monitoring Pair</span><Chip kind="real">From dataset</Chip><span style={{ fontSize: 15, fontWeight: 400, color: "var(--muted)" }}>Select to open</span></summary>
         <Async state={q} label="Loading data quality…">{(d) => {
           const s = d.station;
           const left: [string, string][] = [["Location", d.location], ["EPA site ID", s.epaSiteId ?? "n/a"], ["EPA POC", s.epaPoc == null ? "Not in dataset" : String(s.epaPoc)],
