@@ -1,6 +1,6 @@
 import { fmt, int } from "../format";
 import { useHash, useLocation2 } from "../hooks";
-import { Card, Chip, Tile, TitleBlock, Foot } from "../components/ui";
+import { Card, Chip, Fold, Tile, TitleBlock, Foot } from "../components/ui";
 import { TexasMap } from "../components/TexasMap";
 import { TrendsSection } from "../components/TrendsSection";
 import type { Meta } from "../types";
@@ -54,6 +54,7 @@ export function Overview({ meta }: { meta: Meta | null }) {
         <div><h2 style={{ fontSize: 26 }}>Historical Trends</h2><p className="hint" style={{ fontSize: 16 }}>{loc?.name}, Texas · PM2.5 · pick another location below.</p></div>
         <TrendsSection />
       </div>
+      <Fold title="Coverage for every location" hint="Matched days, data coverage, average PM2.5 and model error for all locations">
       <Card title="Location coverage" id="cov-h" hint="Select any row to open that location's forecast." flex="1 1 100%">
         <div className="tablewrap">
           <table aria-labelledby="cov-h" style={{ minWidth: 760 }}>
@@ -73,6 +74,7 @@ export function Overview({ meta }: { meta: Meta | null }) {
         </div>
         <p style={{ fontSize: 14, color: "var(--muted)" }}>Model MAE is the average next-day miss on the 2024–2025 test period. “Awaiting” means no result yet, not zero.</p>
       </Card>
+      </Fold>
       <Foot left={`Data: US EPA AQS PM2.5 and NOAA weather, ${meta?.periodStart.slice(0, 4) ?? ""}–${meta?.periodEnd.slice(0, 4) ?? ""}. Historical records, not live readings.`} />
     </>
   );

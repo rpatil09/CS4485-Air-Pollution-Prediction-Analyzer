@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { fmt, longDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, ErrorPanel, Foot, HorizonSelect, Legend, LoadingPanel, LocationSelect, PollutantSeg, Tile, TitleBlock } from "../components/ui";
+import { Async, BarRows, Card, Chip, ErrorPanel, Foot, Fold, HorizonSelect, Legend, LoadingPanel, LocationSelect, Tile, TitleBlock } from "../components/ui";
 import type { ForecastDay } from "../types";
 import { ColumnBars, LineChart, dateTicks } from "../components/charts";
 import { MONTH_NAMES } from "../format";
@@ -53,9 +53,7 @@ export function Forecast() {
   return (
     <>
       <TitleBlock title="Forecast" sub={`${loc?.name ?? ""}, Texas · daily average PM2.5 for the next 7 days`} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
-      <div className="controls"><LocationSelect /><PollutantSeg />
-        <div className="field auto"><span className="lbl">Forecast target</span><div style={{ height: 44, display: "flex", alignItems: "center", padding: "0 14px", border: "1px solid var(--teal-b)", background: "var(--teal-l)", borderRadius: 10, fontSize: 15, fontWeight: 600, color: "var(--teal-d)" }}>Next 7 days, each tested</div></div>
-      </div>
+      <div className="controls"><LocationSelect /></div>
       {fc && fc.predictionDate < today && (
         <div className="banner" role="note">This dataset is historical. The latest record is {longDate(fc.lastObservation)}, so “tomorrow” means {longDate(fc.predictionDate)}, not today.</div>
       )}
@@ -82,12 +80,14 @@ export function Forecast() {
                 <div style={{ display: "flex", marginTop: 8, fontSize: 13, color: "var(--muted)" }}>{["Good", "Moderate", "Sensitive", "Unhealthy+"].map((x) => <div key={x} style={{ flex: 1 }}>{x}</div>)}</div>
               </div>
               <dl className="dl" style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-                <dt>Last data observation</dt><dd>{longDate(fc.lastObservation)}</dd>
-                <dt>Model used</dt><dd>{fc.model}</dd>
                 <dt>Likely range ({pct}%)</dt><dd>{fc.interval ? `${fmt(fc.interval.low)}–${fmt(fc.interval.high)} µg/m³` : "Not available"}</dd>
               </dl>
               <details style={{ fontSize: 14, color: "var(--muted)", lineHeight: 1.5 }}>
-                <summary style={{ fontWeight: 600, color: "var(--ink)" }}>How accurate is this?</summary>
+                <summary style={{ fontWeight: 600, color: "var(--ink)" }}>About this forecast and how accurate it is</summary>
+                <dl className="dl" style={{ marginTop: 10 }}>
+                  <dt>Last data observation</dt><dd>{longDate(fc.lastObservation)}</dd>
+                  <dt>Model used</dt><dd>{fc.model}</dd>
+                </dl>
                 {m.data?.horizons.length ? (
                   <>
                     <p style={{ marginTop: 8 }}>Average miss (MAE) in {loc?.name} on 2024–2025 test days, by how far ahead the forecast was made:</p>
@@ -138,9 +138,7 @@ export function Forecast() {
         </section>
       )}
       {fc && (
-        <section aria-labelledby="lo-h" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div><h2 id="lo-h">Latest Available Observation</h2>
-            <p className="hint" style={{ fontSize: 15 }}>{longDate(fc.latest.date)} · PM2.5 from EPA AQS · weather from NOAA · historical records, not live readings</p></div>
+        <Fold title="Latest observation the forecast starts from" hint={`${longDate(fc.latest.date)} · PM2.5 from EPA AQS, weather from NOAA · historical record, not live`}>
           <div className="row16">
             <Tile label="PM2.5" value={fmt(fc.latest.pm25)} unit="µg/m³" />
             <Tile label="7-day average PM2.5" value={fmt(fc.latest.avg7Pm25)} unit="µg/m³" />
@@ -148,8 +146,9 @@ export function Forecast() {
             <Tile label="Wind speed" value={fmt(fc.latest.windMs)} unit="m/s" />
             <Tile label="Rainfall" value={fmt(fc.latest.precipMm)} unit="mm" />
           </div>
-        </section>
+        </Fold>
       )}
+      <Fold title="What the model relied on, and the seasonal pattern" hint="Feature importance and average PM2.5 by month">
       <div className="row">
         <Card title="Model Feature Importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} flex="3 1 480px"
           hint="Overall importance in the CatBoost model, not an explanation of this one prediction.">
@@ -177,6 +176,7 @@ export function Forecast() {
           }}</Async>
         </Card>
       </div>
+      </Fold>
       <p role="note" style={{ fontSize: 14, color: "var(--muted)", borderTop: "1px solid var(--line)", paddingTop: 16 }}>This forecast is an estimate produced for academic and research purposes. It is not an official health advisory.</p>
       <Foot left="Data: US EPA AQS and NOAA weather. Every day of the 7-day forecast is scored on 2024–2025 test days." right="" />
     </>
