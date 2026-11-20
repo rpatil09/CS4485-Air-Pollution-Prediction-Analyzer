@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { api } from "../api";
 import { fmt, int, longDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, Legend, LocationSelect, Tile } from "./ui";
+import { Async, BarRows, Card, Chip, Fold, Legend, LocationSelect, Tile } from "./ui";
 import { ColumnBars, LineChart, Scatter, type Series } from "./charts";
 import { MONTH_NAMES } from "../format";
 import type { WeeklyMetrics, WeeklyPrediction } from "../types";
@@ -23,9 +23,7 @@ function Tiles({ m }: { m: WeeklyMetrics }) {
   const maeGain = 100 * (base.mae - all.mae) / base.mae;
   return (
     <section className="row16" aria-label="Weekly CatBoost test scores">
-      <Tile label="MAE" value={fmt(s.mae, 2)} unit="µg/m³" note={`Average miss, ${m.scope}, next week's median`} />
-      <Tile label="RMSE" value={fmt(s.rmse, 2)} unit="µg/m³" note="Penalizes large misses more" />
-      <Tile label="R²" value={fmt(s.r2, 2)} note="Share of variation explained" />
+      <Tile label="Average miss (MAE)" value={fmt(s.mae, 2)} unit="µg/m³" note={`How far off the forecast is on average, ${m.scope}, next week's median`} />
       <Tile label="Inside the likely range" value={`${Math.round(m.interval.testCoverage * 100)}%`} note={`Target ${Math.round(m.interval.level * 100)}% of test weeks, all locations`} />
       <Tile hl label="Improvement over baseline" value={`${fmt(maeGain)}%`} unit="lower MAE" note={`All locations. Baseline (same as last week) MAE ${fmt(base.mae, 2)}, RMSE ${fmt(base.rmse, 2)} vs ${fmt(all.rmse, 2)}`} />
     </section>
@@ -59,7 +57,7 @@ function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city:
   const band = shown.map((q) => ({ x: ts(q.targetWeekStart), lo: q.low, hi: q.high }));
 
   return (
-    <Card title="Actual vs predicted, by week" id="wpv-h" flex="2 1 560px"
+    <Card title="Actual vs predicted, by week" id="wpv-h" flex="1 1 100%"
       hint={`${city}, ${y}: ${int(shown.length)} test weeks${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each point is a week's median PM2.5, predicted the week before. Shaded band is the likely range.`}>
       <div className="field" style={{ flex: "1 1 140px", maxWidth: 220 }}>
         <label className="lbl" htmlFor="wpv-year">Year</label>
@@ -113,11 +111,9 @@ export function WeeklyModel() {
             <Tiles m={d} />
             <div className="row">
               <Async state={p}>{(pts) => <WeeklyActualVsPredicted pts={pts} city={loc?.name ?? ""} />}</Async>
-              <Card title="Predicted vs actual" id="wsc-h" hint="All test weeks for this location. Dashed line is a perfect match." flex="1 1 340px">
-                <Async state={p}>{(pts) => <Scatter label={`Predicted versus actual weekly median PM2.5 for ${loc?.name}`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async>
-              </Card>
             </div>
-            <div className="row">
+            <Fold title="How it compares with simple baselines" hint="Scores for CatBoost and the baselines, and how the data was split">
+              <div className="row">
               <Card title="Model comparison" id="wcmp-h" chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>}
                 hint={`Next week's median PM2.5, ${int(split.testRows)} test weeks. Fitted on 2015–2022, validated on 2023, scored once on ${split.testFirstWeek.slice(0, 4)}–${split.testLastWeek.slice(0, 4)}`} flex="3 1 600px">
                 <div className="tablewrap"><table aria-labelledby="wcmp-h" style={{ minWidth: 620 }}>
@@ -149,14 +145,23 @@ export function WeeklyModel() {
                 </div>
                 <p style={{ fontSize: 15, color: "var(--muted)" }}>Test weeks start {longDate(split.testFirstWeek)}. No test-period value is used as a training target.</p>
               </Card>
-            </div>
-            <div className="row">
+              </div>
+            </Fold>
+            <Fold title="Where it does well and how weeks are summarized" hint="By season, predicted vs actual, and how each week is summarized">
+              <div className="row">
               <Aggregation m={d} />
               <Card title="Error by season" id="wsea-h" hint="Mean absolute error (µg/m³) by season of the predicted week, all locations" flex="2 1 360px">
                 <ColumnBars items={d.bySeason.map((s) => ({ label: s.season, value: s.mae }))} />
               </Card>
-            </div>
-            <div className="row">
+              </div>
+              <div className="row">
+              <Card title="Predicted vs actual" id="wsc-h" hint="All test weeks for this location. Dashed line is a perfect match." flex="1 1 340px">
+                <Async state={p}>{(pts) => <Scatter label={`Predicted versus actual weekly median PM2.5 for ${loc?.name}`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async>
+              </Card>
+              </div>
+            </Fold>
+            <Fold title="By location and model inputs" hint="Error for every location, and what the model relied on">
+              <div className="row">
               <Card title="Performance by location" id="wpl-h" hint="Test MAE for each location. Select a row to focus the page on it." flex="2 1 420px">
                 <div style={{ maxHeight: 420, overflow: "auto" }}>
                   <table aria-labelledby="wpl-h"><thead><tr><th>Location</th><th>CatBoost MAE</th><th>Baseline MAE</th></tr></thead>
@@ -168,7 +173,8 @@ export function WeeklyModel() {
               <Card title="Feature importance" id="wfi-h" chip={<Chip kind="real">Real model output</Chip>} hint="What the weekly model relied on, not what causes pollution" flex="1 1 380px">
                 <BarRows rows={d.featureImportance.slice(0, 10).map((r) => ({ name: r.label, value: r.importance }))} />
               </Card>
-            </div>
+              </div>
+            </Fold>
           </>
         );
       }}</Async>
