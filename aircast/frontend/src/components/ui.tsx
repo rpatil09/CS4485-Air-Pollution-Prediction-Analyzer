@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { ApiError } from "../api";
 import { useLocation2 } from "../hooks";
@@ -26,6 +27,20 @@ export function Card({ title, hint, chip, children, flex, id }: { title?: string
       )}
       {children}
     </section>
+  );
+}
+
+/** A closed-by-default section: a one-line header the reader can open to see the detail underneath. */
+export function Fold({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="fold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span><span className="ft">{title}</span>{hint && <span className="fh">{hint}</span>}</span>
+        <span className="fa">{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && <div className="foldbody">{children}</div>}
+    </>
   );
 }
 
