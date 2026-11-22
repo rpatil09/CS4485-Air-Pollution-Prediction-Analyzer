@@ -16,7 +16,7 @@ export function Tile({ label, value, unit, note, hl, chip }: { label: string; va
   );
 }
 
-export function Card({ title, hint, chip, children, flex, id }: { title?: string; hint?: ReactNode; chip?: ReactNode; children: ReactNode; flex?: string; id?: string }) {
+export function Card({ title, hint, how, chip, children, flex, id }: { title?: string; hint?: ReactNode; how?: ReactNode; chip?: ReactNode; children: ReactNode; flex?: string; id?: string }) {
   return (
     <section className="card" style={flex ? { flex } : undefined} aria-labelledby={id}>
       {title && (
@@ -25,6 +25,7 @@ export function Card({ title, hint, chip, children, flex, id }: { title?: string
           {hint && <p className="hint">{hint}</p>}
         </div>
       )}
+      {how && <p className="how"><b>How to read it:</b> {how}</p>}
       {children}
     </section>
   );
