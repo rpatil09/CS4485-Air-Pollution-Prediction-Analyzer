@@ -23,7 +23,7 @@ export function LineChart(p: {
   const Y = (v: number) => H - B - (v / ymax) * (H - B - T);
   const ticks = [0, 1, 2, 3, 4].map((i) => (ymax / 4) * i);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={p.label} style={{ display: "block" }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={p.label} style={{ display: "block", maxWidth: 820, margin: "0 auto" }}>
       <g stroke="#E6ECEA">{ticks.map((t) => <path key={t} d={`M${L} ${Y(t)}H${W - R}`} />)}</g>
       <g fontSize="13" fill="#566663" textAnchor="end">{ticks.map((t) => <text key={t} x={L - 8} y={Y(t) + 4}>{Math.round(t)}</text>)}</g>
       {p.band && p.band.length > 1 && (
@@ -65,7 +65,7 @@ export function Scatter({ points, label, max }: { points: Pt[]; label: string; m
   const px = (v: number) => O + (Math.min(v, m) / m) * S, py = (v: number) => S - (Math.min(v, m) / m) * S;
   const ticks = [0, 1, 2, 3, 4].map((i) => (m / 4) * i);
   return (
-    <svg viewBox="0 -8 360 350" width="100%" role="img" aria-label={label} style={{ display: "block" }}>
+    <svg viewBox="0 -8 360 350" width="100%" role="img" aria-label={label} style={{ display: "block", maxWidth: 380, margin: "0 auto" }}>
       <g stroke="#E6ECEA">{ticks.map((t) => <g key={t}><path d={`M${O} ${py(t)}H${O + S}`} /><path d={`M${px(t)} 0V${S}`} /></g>)}</g>
       <g fontSize="13" fill="#566663" textAnchor="end">{ticks.map((t) => <text key={t} x={O - 8} y={py(t) + 4}>{Math.round(t)}</text>)}</g>
       <g fontSize="13" fill="#566663" textAnchor="middle">{ticks.map((t) => <text key={t} x={px(t)} y={S + 20}>{Math.round(t)}</text>)}</g>
