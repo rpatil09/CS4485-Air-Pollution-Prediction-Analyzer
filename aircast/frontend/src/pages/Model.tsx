@@ -36,7 +36,7 @@ function ErrorByDays({ rows, h, setH, scope }: { rows: HorizonScores[]; h: numbe
   const gain = (r: HorizonScores) => 100 * (r.climatology.mae - r.catboost.mae) / r.climatology.mae;
   const flat = rows.find((r) => gain(r) < 5);
   return (
-    <Card title="Error by days ahead" id="hz-h" chip={<Chip kind="real">Test 2024–2025</Chip>} flex="1 1 100%"
+    <Card title="Error by days ahead" id="hz-h" how="Lower is better. Each dot is how far off the forecast is on average (in µg/m³) for that many days ahead. The teal line is our model and the other lines are simple guesses (repeat today, or use the usual level for the month). When teal is below the others, the model is adding value. Forecasts get harder the further ahead you go." chip={<Chip kind="real">Test 2024–2025</Chip>} flex="1 1 100%"
       hint={`Average miss (MAE, µg/m³) for ${scope}. Each day ahead is a separate model, scored on days it never saw. Select a row to focus the page on it.`}>
       <div className="legend">
         {LINES.map((l) => (
@@ -107,7 +107,7 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
   ];
 
   return (
-    <Card title="Actual vs predicted" id="pv-h" flex="1 1 100%"
+    <Card title="Actual vs predicted" id="pv-h" how="The black line is what was really measured. The dashed teal line is what the model predicted the day before. The closer the two lines are, the better the forecast." flex="1 1 100%"
       hint={`${city}, ${period}: ${int(shown.length)} test days${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each prediction was made ${h === 1 ? "the day before" : `${h} days before`}.`}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 16px" }}>
         <div className="field" style={{ flex: "1 1 140px" }}>
@@ -162,7 +162,7 @@ export function Model() {
             <div className="row"><ErrorByDays rows={d.horizons} h={h} setH={setH} scope={d.scope} /></div>
             <Fold title="How it compares with simple baselines" hint="Scores for CatBoost and the baselines, and how the data was split">
               <div className="row">
-              <Card title="Model comparison" id="cmp-h" chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>} hint={`${daysAhead(h)[0].toUpperCase()}${daysAhead(h).slice(1)}, ${d.iterations} trees. Fitted on ${split.trainStart.slice(0, 4)}–${Number(split.trainEnd.slice(0, 4)) - 1}, validated on ${Number(split.trainEnd.slice(0, 4))}, scored once on ${split.valEnd.slice(0, 4)}–${split.testEnd.slice(0, 4)}`} flex="3 1 600px">
+              <Card title="Model comparison" id="cmp-h" how="MAE and RMSE are measures of the average miss in µg/m³, so lower is better. R² is how much of the ups and downs the model explains, so higher is better. The simple baselines are shown so you can see whether the model is actually better." chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>} hint={`${daysAhead(h)[0].toUpperCase()}${daysAhead(h).slice(1)}, ${d.iterations} trees. Fitted on ${split.trainStart.slice(0, 4)}–${Number(split.trainEnd.slice(0, 4)) - 1}, validated on ${Number(split.trainEnd.slice(0, 4))}, scored once on ${split.valEnd.slice(0, 4)}–${split.testEnd.slice(0, 4)}`} flex="3 1 600px">
                 <div className="tablewrap"><table aria-labelledby="cmp-h" style={{ minWidth: 620 }}>
                   <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th><th>RMSE vs baseline</th></tr></thead>
                   <tbody>{rows.map(([k, name]) => {
@@ -190,7 +190,7 @@ export function Model() {
             </Fold>
             <Fold title="Where it does well and where it misses" hint="By pollution level, season, and predicted vs actual">
               <div className="row">
-              <Card title={`${loc?.primary ? "Dallas-specific performance" : `${loc?.name} performance`}`} id="st-h" hint={`CatBoost error on test days, ${daysAhead(h)}, grouped by actual PM2.5`} flex="3 1 520px">
+              <Card title={`${loc?.primary ? "Dallas-specific performance" : `${loc?.name} performance`}`} id="st-h" how="Days are sorted into low, medium and high pollution. Each bar is the average miss for that group, so a shorter bar is more accurate. “Actual” and “predicted” are the average values for that group." hint={`CatBoost error on test days, ${daysAhead(h)}, grouped by actual PM2.5`} flex="3 1 520px">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   {d.byLevel.map((b) => (
                     <div key={b.level} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
@@ -202,19 +202,22 @@ export function Model() {
                 {d.byLevel.length >= 3 && d.byLevel[2].predictedMean < d.byLevel[2].actualMean - 1 &&
                   <div style={{ background: "var(--bg)", borderRadius: 10, padding: "14px 16px", fontSize: 15, lineHeight: 1.5 }}>On the highest-pollution days the model predicts lower than what happened (about {fmt(d.byLevel[2].predictedMean)} vs {fmt(d.byLevel[2].actualMean)}). It is better on ordinary days.</div>}
               </Card>
-              <Card title="Error by season" id="sea-h" hint={`Mean absolute error (µg/m³) by season of the predicted day, ${loc?.name}, ${daysAhead(h)}`} flex="2 1 360px">
+              <Card title="Error by season" id="sea-h" how="Each bar is the average miss in that season. A shorter bar means more accurate forecasts. A taller bar is a season where forecasting is harder." hint={`Mean absolute error (µg/m³) by season of the predicted day, ${loc?.name}, ${daysAhead(h)}`} flex="2 1 360px">
                 <ColumnBars items={d.bySeason.map((s) => ({ label: s.season, value: s.mae }))} />
               </Card>
               </div>
               <div className="row">
-              <Card title="Predicted vs actual" id="sc-h" hint={`All test days, ${daysAhead(h)}. Dashed line is a perfect match.`} flex="1 1 340px">
-                <Async state={p}>{(pts) => <Scatter label={`Predicted versus actual PM2.5 for ${loc?.name} on test days`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async>
+              <Card title="Predicted vs actual" id="sc-h" hint={`All test days, ${daysAhead(h)}.`} flex="1 1 100%">
+                <div className="row" style={{ alignItems: "center" }}>
+                  <div style={{ flex: "1 1 300px", minWidth: 0 }}><Async state={p}>{(pts) => <Scatter label={`Predicted versus actual PM2.5 for ${loc?.name} on test days`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async></div>
+                  <p className="how" style={{ flex: "1 1 280px" }}><b>How to read it:</b> Each dot is one day. Left to right is what was really measured; bottom to top is what the model predicted. The dashed line is a perfect match, so dots close to it are good forecasts. Dots above the line mean the model guessed too high, and dots below mean it guessed too low.</p>
+                </div>
               </Card>
               </div>
             </Fold>
             <Fold title="By location and model inputs" hint="Error for every location, and what the model relied on">
               <div className="row">
-              <Card title="Performance by location" id="pl-h" hint={`Test MAE for each location, ${daysAhead(h)}. Select a row to focus the page on it.`} flex="2 1 420px">
+              <Card title="Performance by location" id="pl-h" how="Each row is a city. MAE is the average miss in µg/m³, so lower is better. The baseline column is the miss from simply repeating today’s value." hint={`Test MAE for each location, ${daysAhead(h)}. Select a row to focus the page on it.`} flex="2 1 420px">
                 <div style={{ maxHeight: 420, overflow: "auto" }}>
                   <table aria-labelledby="pl-h"><thead><tr><th>Location</th><th>CatBoost MAE</th><th>Baseline MAE</th></tr></thead>
                     <tbody>{d.perLocation.map((r) => (
@@ -222,7 +225,7 @@ export function Model() {
                         <td style={{ fontWeight: 500 }}>{r.name}</td><td className="m">{fmt(r.mae, 2)}</td><td className="m" style={{ color: "var(--muted)" }}>{fmt(r.persistenceMae, 2)}</td></tr>))}</tbody></table>
                 </div>
               </Card>
-              <Card title="Feature importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} hint={`What the ${daysAhead(h)} model relied on, not what causes pollution`} flex="1 1 380px">
+              <Card title="Feature importance" id="fi-h" how="A longer bar means the model leaned on that input more when making its forecast. It shows what the model used, not what causes pollution." chip={<Chip kind="real">Real model output</Chip>} hint={`What the ${daysAhead(h)} model relied on, not what causes pollution`} flex="1 1 380px">
                 <Async state={imp}>{(rows) => <BarRows rows={rows.slice(0, 10).map((r) => ({ name: r.label, value: r.importance }))} />}</Async>
               </Card>
               </div>

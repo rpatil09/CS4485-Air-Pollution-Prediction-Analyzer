@@ -57,7 +57,7 @@ function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city:
   const band = shown.map((q) => ({ x: ts(q.targetWeekStart), lo: q.low, hi: q.high }));
 
   return (
-    <Card title="Actual vs predicted, by week" id="wpv-h" flex="1 1 100%"
+    <Card title="Actual vs predicted, by week" id="wpv-h" how="The black line is each week’s real median PM2.5. The dashed teal line is what the model predicted the week before, and the shaded band is the likely range. The closer the lines, the better the forecast." flex="1 1 100%"
       hint={`${city}, ${y}: ${int(shown.length)} test weeks${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each point is a week's median PM2.5, predicted the week before. Shaded band is the likely range.`}>
       <div className="field" style={{ flex: "1 1 140px", maxWidth: 220 }}>
         <label className="lbl" htmlFor="wpv-year">Year</label>
@@ -114,7 +114,7 @@ export function WeeklyModel() {
             </div>
             <Fold title="How it compares with simple baselines" hint="Scores for CatBoost and the baselines, and how the data was split">
               <div className="row">
-              <Card title="Model comparison" id="wcmp-h" chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>}
+              <Card title="Model comparison" id="wcmp-h" how="MAE and RMSE are measures of the average miss in µg/m³, so lower is better. R² is how much of the ups and downs the model explains, so higher is better. The simple baselines show whether the model is actually better." chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>}
                 hint={`Next week's median PM2.5, ${int(split.testRows)} test weeks. Fitted on 2015–2022, validated on 2023, scored once on ${split.testFirstWeek.slice(0, 4)}–${split.testLastWeek.slice(0, 4)}`} flex="3 1 600px">
                 <div className="tablewrap"><table aria-labelledby="wcmp-h" style={{ minWidth: 620 }}>
                   <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th></tr></thead>
@@ -150,19 +150,19 @@ export function WeeklyModel() {
             <Fold title="Where it does well and how weeks are summarized" hint="By season, predicted vs actual, and how each week is summarized">
               <div className="row">
               <Aggregation m={d} />
-              <Card title="Error by season" id="wsea-h" hint="Mean absolute error (µg/m³) by season of the predicted week, all locations" flex="2 1 360px">
+              <Card title="Error by season" id="wsea-h" how="Each bar is the average miss in that season. A shorter bar means more accurate forecasts." hint="Mean absolute error (µg/m³) by season of the predicted week, all locations" flex="2 1 360px">
                 <ColumnBars items={d.bySeason.map((s) => ({ label: s.season, value: s.mae }))} />
               </Card>
               </div>
               <div className="row">
-              <Card title="Predicted vs actual" id="wsc-h" hint="All test weeks for this location. Dashed line is a perfect match." flex="1 1 340px">
+              <Card title="Predicted vs actual" id="wsc-h" how="Each dot is one week. Left to right is what was really measured; bottom to top is what the model predicted. Dots close to the dashed line are good forecasts. Above the line means too high, below means too low." hint="All test weeks for this location. Dashed line is a perfect match." flex="1 1 340px">
                 <Async state={p}>{(pts) => <Scatter label={`Predicted versus actual weekly median PM2.5 for ${loc?.name}`} points={pts.map((q) => ({ x: q.actual, y: q.predicted }))} />}</Async>
               </Card>
               </div>
             </Fold>
             <Fold title="By location and model inputs" hint="Error for every location, and what the model relied on">
               <div className="row">
-              <Card title="Performance by location" id="wpl-h" hint="Test MAE for each location. Select a row to focus the page on it." flex="2 1 420px">
+              <Card title="Performance by location" id="wpl-h" how="Each row is a city. MAE is the average miss in µg/m³, so lower is better." hint="Test MAE for each location. Select a row to focus the page on it." flex="2 1 420px">
                 <div style={{ maxHeight: 420, overflow: "auto" }}>
                   <table aria-labelledby="wpl-h"><thead><tr><th>Location</th><th>CatBoost MAE</th><th>Baseline MAE</th></tr></thead>
                     <tbody>{d.perLocation.map((r) => (
@@ -170,7 +170,7 @@ export function WeeklyModel() {
                         <td style={{ fontWeight: 500 }}>{r.name}</td><td className="m">{fmt(r.mae, 2)}</td><td className="m" style={{ color: "var(--muted)" }}>{fmt(r.persistenceMae, 2)}</td></tr>))}</tbody></table>
                 </div>
               </Card>
-              <Card title="Feature importance" id="wfi-h" chip={<Chip kind="real">Real model output</Chip>} hint="What the weekly model relied on, not what causes pollution" flex="1 1 380px">
+              <Card title="Feature importance" id="wfi-h" how="A longer bar means the model leaned on that input more. It shows what the model used, not what causes pollution." chip={<Chip kind="real">Real model output</Chip>} hint="What the weekly model relied on, not what causes pollution" flex="1 1 380px">
                 <BarRows rows={d.featureImportance.slice(0, 10).map((r) => ({ name: r.label, value: r.importance }))} />
               </Card>
               </div>

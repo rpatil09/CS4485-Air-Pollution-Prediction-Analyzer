@@ -101,7 +101,7 @@ export function Forecast() {
             </>
           )}
         </section>
-        <Card title="Observed and predicted PM2.5" id="ch-h" hint={fc ? `${loc?.name}, last 30 records to ${longDate(fc.lastObservation)}` : loc?.name} flex="2 1 560px">
+        <Card title="Observed and predicted PM2.5" id="ch-h" how="The solid line is real recent readings. After the vertical line, the dashed line is the forecast and the shaded band is the likely range (80% of the time the real value lands inside it). The dotted green line is the Good-air limit, so below it is good air." hint={fc ? `${loc?.name}, last 30 records to ${longDate(fc.lastObservation)}` : loc?.name} flex="2 1 560px">
           <Legend items={[{ kind: "obs", label: "Observed" }, { kind: "pred", label: "Predicted" }, { kind: "band", label: `Likely range (${pct}%)` }, { kind: "div", label: "Forecast begins" }, { kind: "good", label: "Good-air limit 9.0" }]} />
           <Async state={h} label="Loading history…">{(hist) => {
             const obs = hist.map((p) => ({ x: ts(p.date), y: p.pm25 }));
@@ -150,7 +150,7 @@ export function Forecast() {
       )}
       <Fold title="What the model relied on, and the seasonal pattern" hint="Feature importance and average PM2.5 by month">
       <div className="row">
-        <Card title="Model Feature Importance" id="fi-h" chip={<Chip kind="real">Real model output</Chip>} flex="3 1 480px"
+        <Card title="Model Feature Importance" id="fi-h" how="A longer bar means the model leaned on that input more. It shows what the model used, not what causes pollution." chip={<Chip kind="real">Real model output</Chip>} flex="3 1 480px"
           hint="Overall importance in the CatBoost model, not an explanation of this one prediction.">
           <div style={{ maxWidth: 260 }}><HorizonSelect id="fi-horizon" label="Model for" value={fiH} onChange={setFiH} max={fc?.days.length || 7} /></div>
           <Async state={imp}>{(rows) => {
@@ -168,7 +168,7 @@ export function Forecast() {
             );
           }}</Async>
         </Card>
-        <Card title="Seasonal pattern" id="se-h" hint={`Average PM2.5 by month in ${loc?.name} (µg/m³)`} flex="2 1 360px">
+        <Card title="Seasonal pattern" id="se-h" how="Each bar is the average PM2.5 for that month. Taller means more pollution, and the highlighted bar is the highest month." hint={`Average PM2.5 by month in ${loc?.name} (µg/m³)`} flex="2 1 360px">
           <Async state={tr}>{(d) => {
             const avg = MONTH_NAMES.map((_, i) => { const v = Object.values(d.heatmap).map((r) => r[i]).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; });
             const hi = avg.indexOf(Math.max(...avg));
