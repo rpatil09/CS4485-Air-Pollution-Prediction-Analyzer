@@ -89,6 +89,12 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
   const years = useMemo(() => [...new Set(pts.map((q) => Number(q.targetDate.slice(0, 4))))].sort(), [pts]);
   const [year, setYear] = useState<number | null>(null);
   const [month, setMonth] = useState(-1); // -1 = all months
+  const changeMonth = (direction: number) => {
+    setMonth((current) => {
+      if (current === -1) return direction > 0 ? 0 : 11;
+      return (current + direction + 12) % 12;
+    });
+  };
   const y = year != null && years.includes(year) ? year : years[0];
 
   const shown = pts.filter((q) => Number(q.targetDate.slice(0, 4)) === y && (month < 0 || Number(q.targetDate.slice(5, 7)) - 1 === month));
@@ -102,8 +108,9 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
   const period = month < 0 ? `${y}` : `${MONTH_NAMES[month]} ${y}`;
 
   const series: Series[] = [
-    ...segments(shown, "actual").map((points, i) => ({ name: `Actual ${i}`, points })),
-    ...segments(shown, "predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, color: "#0E6B63", width: 2.4, points })),
+    ...segments(shown, "actual").map((points, i) => ({ name: `Actual ${i}`, color: "#10201E", width: 3, points })),
+    ...segments(shown, "predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, dashPattern: "10 5", color: "#0E6B63", width: 2.4, points })),
+
   ];
 
   return (
@@ -123,11 +130,15 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
             {MONTH_NAMES.map((m, i) => <option key={m} value={i}>{m}</option>)}
           </select>
         </div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+        <button type="button" className="month-nav-btn" onClick={() => changeMonth(-1)}>← Previous</button>
+        <button type="button" className="month-nav-btn" onClick={() => changeMonth(1)}>Next →</button>
+      </div>
       </div>
       <Legend items={[{ kind: "obs", label: "Actual" }, { kind: "pred", label: "Predicted (CatBoost)" }]} />
       {shown.length === 0
         ? <p style={{ fontSize: 15, color: "var(--muted)" }}>No test days for {city} in {period}.</p>
-        : <LineChart label={`Actual versus CatBoost-predicted PM2.5 for ${city}, ${period}`} series={series} xTicks={xTicks} xDomain={domain} />}
+        : <LineChart height={360} tooltip={true} label={`Actual versus CatBoost-predicted PM2.5 for ${city}, ${period}`} series={series} xTicks={xTicks} xDomain={domain} />}
     </Card>
   );
 }
