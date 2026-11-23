@@ -49,13 +49,13 @@ export const TitleBlock = ({ title, sub, right }: { title: string; sub: ReactNod
   <div className="titleblock"><div><h1>{title}</h1><p className="sub">{sub}</p></div>{right}</div>
 );
 
-/** Dropdown for how many days ahead (1 = tomorrow). */
+/** Dropdown for how many days ahead (1 = next day). */
 export function HorizonSelect({ value, onChange, max = 7, id = "horizon", label = "Days ahead" }: { value: number; onChange: (h: number) => void; max?: number; id?: string; label?: string }) {
   return (
     <div className="field" style={{ flex: "1 1 180px" }}>
       <label className="lbl" htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {Array.from({ length: max }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{h === 1 ? "Day 1 (tomorrow)" : `Day ${h}`}</option>)}
+        {Array.from({ length: max }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{h === 1 ? "Day 1" : `Day ${h}`}</option>)}
       </select>
     </div>
   );
