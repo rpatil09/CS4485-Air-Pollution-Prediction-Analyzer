@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { MONTH_NAMES, shortDate } from "../format";
 
 const W = 780, H = 262, L = 44, R = 40, T = 16, B = 38;
 export interface Pt { x: number; y: number }
-export interface Series { name: string; points: Pt[]; dashed?: boolean; color?: string; width?: number; dots?: boolean }
+export interface Series { name: string; points: Pt[]; dashed?: boolean; dashPattern?: string; color?: string; width?: number; dots?: boolean }
+
 
 function niceMax(v: number) {
   const steps = [5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200];
@@ -12,18 +14,20 @@ function niceMax(v: number) {
 /** Line chart on a numeric x axis (timestamps). Optional vertical divider, reference line and highlighted point. */
 export function LineChart(p: {
   series: Series[]; label: string; xTicks: { x: number; label: string }[]; refY?: number; divider?: { x: number; label: string };
-  mark?: Pt & { text: string }; yMax?: number; xDomain?: [number, number];
+  mark?: Pt & { text: string }; yMax?: number; xDomain?: [number, number]; height?: number; tooltip?: boolean;
   /** Shaded range drawn under the lines, e.g. a forecast range. */
   band?: { x: number; lo: number; hi: number }[];
 }) {
+  const chartH = p.height ?? H;
+  const [hovered, setHovered] = useState<Pt | null>(null);
   const xs = p.series.flatMap((s) => s.points.map((q) => q.x)).concat(p.mark ? [p.mark.x] : []);
   const [x0, x1] = p.xDomain ?? [Math.min(...xs), Math.max(...xs)];
   const ymax = p.yMax ?? niceMax(Math.max(...p.series.flatMap((s) => s.points.map((q) => q.y)), ...(p.band ?? []).map((b) => b.hi), p.mark?.y ?? 0, p.refY ?? 0) * 1.05);
   const X = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R);
-  const Y = (v: number) => H - B - (v / ymax) * (H - B - T);
+  const Y = (v: number) => chartH - B - (v / ymax) * (chartH - B - T);
   const ticks = [0, 1, 2, 3, 4].map((i) => (ymax / 4) * i);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={p.label} style={{ display: "block", maxWidth: 820, margin: "0 auto" }}>
+    <svg viewBox={`0 0 ${W} ${chartH}`} width="100%" role="img" aria-label={p.label} style={{ display: "block", maxWidth: 820, margin: "0 auto" }}>
       <g stroke="#E6ECEA">{ticks.map((t) => <path key={t} d={`M${L} ${Y(t)}H${W - R}`} />)}</g>
       <g fontSize="13" fill="#566663" textAnchor="end">{ticks.map((t) => <text key={t} x={L - 8} y={Y(t) + 4}>{Math.round(t)}</text>)}</g>
       {p.band && p.band.length > 1 && (
@@ -32,21 +36,49 @@ export function LineChart(p: {
       )}
       {p.refY != null && <path d={`M${L} ${Y(p.refY)}H${W - R}`} stroke="#2E9A58" strokeWidth="1.8" strokeDasharray="1 4" strokeLinecap="round" />}
       {p.divider && (<>
-        <path d={`M${X(p.divider.x)} 8V${H - B}`} stroke="#566663" strokeWidth="1.6" />
+        <path d={`M${X(p.divider.x)} 8V${chartH - B}`} stroke="#566663" strokeWidth="1.6" />
         <text x={X(p.divider.x) - 8} y={22} fontSize="13" fontWeight="600" fill="#566663" textAnchor="end">{p.divider.label}</text>
       </>)}
       {p.series.map((s) => (
         <g key={s.name}>
           <polyline fill="none" stroke={s.color ?? "#10201E"} strokeWidth={s.width ?? 2.2} strokeLinejoin="round" strokeLinecap="round"
-            strokeDasharray={s.dashed ? "5 4" : undefined} points={s.points.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join(" ")} />
+            strokeDasharray={s.dashPattern ?? (s.dashed ? "5 4" : undefined)} points={s.points.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join(" ")} />
           {s.dots && s.points.map((q, i) => <circle key={i} cx={X(q.x)} cy={Y(q.y)} r="3" fill={s.color ?? "#10201E"} />)}
+          {p.tooltip && s.points.map((q, i) => (
+            <circle
+              key={`hover-${i}`}
+              cx={X(q.x)}
+              cy={Y(q.y)}
+              r="5"
+              fill="transparent"
+              onMouseEnter={() => setHovered(q)}
+              onMouseLeave={() => setHovered(null)}
+            />
+          ))}
+
         </g>
       ))}
       {p.mark && (<>
         <circle cx={X(p.mark.x)} cy={Y(p.mark.y)} r="6.5" fill="#0E6B63" stroke="#fff" strokeWidth="2" />
         <text x={X(p.mark.x) - 12} y={Y(p.mark.y) - 8} fontSize="14" fontWeight="600" fill="#0E6B63" textAnchor="end">{p.mark.text}</text>
       </>)}
-      <g fontSize="13" fill="#566663" textAnchor="middle">{p.xTicks.map((t) => <text key={t.label + t.x} x={X(t.x)} y={H - 12}>{t.label}</text>)}</g>
+      <g fontSize="13" fill="#566663" textAnchor="middle">{p.xTicks.map((t) => <text key={t.label + t.x} x={X(t.x)} y={chartH - 12}>{t.label}</text>)}</g>
+
+        {p.tooltip && hovered && (
+          <g>
+            <rect x={Math.min(X(hovered.x) + 12, W - 195)} y={20} width={185} height={78} rx={8} fill="#fff" stroke="#DCE4E2" />
+            <text x={Math.min(X(hovered.x) + 22, W - 185)} y={40} fontSize={13} fontWeight={600} fill="#10201E">
+              {new Date(hovered.x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
+            </text>
+            <text x={Math.min(X(hovered.x) + 22, W - 185)} y={60} fontSize={13} fill="#10201E">
+              Actual: {p.series.filter((s) => s.name.startsWith("Actual")).flatMap((s) => s.points).find((q) => q.x === hovered.x)?.y.toFixed(1) ?? "N/A"} µg/m³
+            </text>
+            <text x={Math.min(X(hovered.x) + 22, W - 185)} y={79} fontSize={13} fill="#0E6B63">   
+              Predicted: {p.series.filter((s) => s.name.startsWith("Predicted")).flatMap((s) => s.points).find((q) => q.x === hovered.x)?.y.toFixed(1) ?? "N/A"} µg/m³
+            </text>
+          </g>
+        )}
+        
     </svg>
   );
 }
