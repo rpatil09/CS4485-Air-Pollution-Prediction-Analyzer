@@ -29,7 +29,7 @@ function AqiPill({ aqi, category, small }: { aqi: number; category: string; smal
 function DayCard({ d }: { d: ForecastDay }) {
   return (
     <div className="tile" style={{ gap: 6 }}>
-      <div className="t"><span>{d.horizon === 1 ? "Tomorrow" : `Day ${d.horizon}`}</span></div>
+      <div className="t"><span>{d.horizon === 1 ? "Day 1" : `Day ${d.horizon}`}</span></div>
       <div style={{ fontSize: 14, color: "var(--muted)" }}>{dayLabel(d.date)}</div>
       <div className="v"><b>{fmt(d.value)}</b><span>µg/m³</span></div>
       <div style={{ fontSize: 13, color: "var(--muted)" }}>Likely {fmt(d.low)}–{fmt(d.high)}</div>
@@ -55,14 +55,14 @@ export function Forecast() {
       <TitleBlock title="Forecast" sub={`${loc?.name ?? ""}, Texas · daily average PM2.5 for the next 7 days`} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
       <div className="controls"><LocationSelect /></div>
       {fc && fc.predictionDate < today && (
-        <div className="banner" role="note">This dataset is historical. The latest record is {longDate(fc.lastObservation)}, so “tomorrow” means {longDate(fc.predictionDate)}, not today.</div>
+        <div className="banner" role="note">This dataset is historical. The latest record is {longDate(fc.lastObservation)}, so “Day 1” means {longDate(fc.predictionDate)}, not today.</div>
       )}
       <div className="row">
         <section className="card" style={{ flex: "1 1 340px" }} aria-labelledby="fc-h">
-          {f.error ? <><h2 id="fc-h">Predicted PM2.5 for Tomorrow</h2><ErrorPanel error={f.error} /></> : !fc ? <><h2 id="fc-h">Predicted PM2.5 for Tomorrow</h2><LoadingPanel label="Loading forecast…" /></> : (
+          {f.error ? <><h2 id="fc-h">Predicted PM2.5</h2><ErrorPanel error={f.error} /></> : !fc ? <><h2 id="fc-h">Predicted PM2.5</h2><LoadingPanel label="Loading forecast…" /></> : (
             <>
               <div>
-                <h2 id="fc-h">Predicted PM2.5 for Tomorrow</h2>
+                <h2 id="fc-h">Predicted PM2.5</h2>
                 <p className="hint" style={{ marginTop: 2 }}>{longDate(fc.predictionDate)}</p>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 12 }}>
                   <span style={{ fontSize: 84, lineHeight: 1, fontWeight: 500, letterSpacing: "-0.03em" }}>{fmt(fc.value)}</span>
@@ -110,7 +110,7 @@ export function Forecast() {
             const pred = days.map((d) => ({ x: ts(d.date), y: d.value }));
             const x0 = obs[0].x, x1 = pred.length ? pred[pred.length - 1].x : last.x;
             return (
-              <LineChart label={`Daily PM2.5 for ${loc?.name}, solid for observed values${days.length ? `, then dashed predictions for the next ${days.length} days, from ${fmt(days[0].value)} tomorrow to ${fmt(days[days.length - 1].value)} on day ${days.length}` : ""}`}
+              <LineChart label={`Daily PM2.5 for ${loc?.name}, solid for observed values${days.length ? `, then dashed predictions for the next ${days.length} days, from ${fmt(days[0].value)} on Day 1 to ${fmt(days[days.length - 1].value)} on day ${days.length}` : ""}`}
                 series={[{ name: "Observed", points: obs }, ...(pred.length ? [{ name: "Predicted", dashed: true, color: "#0E6B63", width: 2.4, dots: true, points: [last, ...pred] }] : [])]}
                 band={days.length ? [{ x: last.x, lo: last.y, hi: last.y }, ...days.map((d) => ({ x: ts(d.date), lo: d.low, hi: d.high }))] : undefined}
                 refY={9} xDomain={[x0, x1 + (x1 - x0) * 0.02]} xTicks={dateTicks(x0, x1)}
