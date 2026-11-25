@@ -16,7 +16,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
-  comparison: (horizon = 1) => get<ModelComparisonResult>(`/api/model/comparison?horizon=${horizon}`),
+  comparison: (horizon = 1, aggregation: "daily" | "weekly" = "daily") => get<ModelComparisonResult>(`/api/model/comparison?horizon=${horizon}&aggregation=${aggregation}`),
   meta: () => get<Meta>("/api/meta"),
   locations: () => get<Location[]>("/api/locations"),
   forecast: (id: string) => get<Forecast>(`/api/locations/${id}/forecast`),
