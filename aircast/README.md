@@ -24,8 +24,8 @@ location, view and daily horizon stay selected when switching targets.
 The comparison uses a compact table with validation RMSE, test MAE/RMSE/R², and percentage
 RMSE improvement over the trained linear baseline. **CatBoost · current** is highlighted:
 its scores come from the existing forecast artifacts and remain visible even before tuning
-finishes. **CatBoost · tuned** and the other three rows are controlled evaluation results;
-they do not silently replace the forecast models or prediction lines.
+finishes. The comparison displays only the current CatBoost model alongside Linear Regression,
+Random Forest, and XGBoost. Broader CatBoost experiments remain in the evaluation report.
 
 ## Reproducible tuning and measured results
 The repository includes completed comparison JSONs for all seven daily horizons and the
