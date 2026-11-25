@@ -9,4 +9,12 @@ if not (root / "artifacts" / "model_h1.cbm").exists():
 if not (root / "static" / "index.html").exists():
     sys.exit("Frontend not built. See README: cd frontend && npm install && npm run build")
 threading.Thread(target=lambda: (time.sleep(2), webbrowser.open("http://127.0.0.1:8000")), daemon=True).start()
-subprocess.call([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8000"], cwd=root)
+print("Checking trained-model comparisons in the background. First evaluation can take several minutes.")
+comparison = subprocess.Popen([sys.executable, "-m", "scripts.compare_models"], cwd=root)
+try:
+    subprocess.call([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8000"], cwd=root)
+finally:
+    if comparison.poll() is None:
+        comparison.terminate()
+        comparison.wait()
+

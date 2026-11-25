@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { api } from "../api";
 import { fmt, int, longDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, Fold, Legend, LocationSelect, Tile } from "./ui";
+import { Async, BarRows, Card, Chip, Fold, LocationSelect, Tile } from "./ui";
+import { ACTUAL_COLOR, PREDICTED_COLOR, PredictionControls, type PredictionView } from "./PredictionControls";
 import { ColumnBars, LineChart, Scatter, type Series } from "./charts";
 import { MONTH_NAMES } from "../format";
 import type { WeeklyMetrics, WeeklyPrediction } from "../types";
@@ -33,6 +34,7 @@ function Tiles({ m }: { m: WeeklyMetrics }) {
 function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city: string }) {
   const years = useMemo(() => [...new Set(pts.map((q) => Number(q.targetWeekStart.slice(0, 4))))].sort(), [pts]);
   const [year, setYear] = useState<number | null>(null);
+  const [visible, setVisible] = useState<PredictionView>("both");
   const y = year != null && years.includes(year) ? year : years[years.length - 1];
   const shown = pts.filter((q) => Number(q.targetWeekStart.slice(0, 4)) === y);
   const domain: [number, number] = [Date.UTC(y, 0, 1), Date.UTC(y, 11, 31)];
@@ -51,13 +53,13 @@ function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city:
     return out;
   };
   const series: Series[] = [
-    ...segs("actual").map((points, i) => ({ name: `Actual ${i}`, points, dots: true })),
-    ...segs("predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, color: "#0E6B63", width: 2.4, points })),
-  ];
+    ...segs("actual").map((points, i) => ({ name: `Actual ${i}`, points, dots: true, color: ACTUAL_COLOR, width: 3 })),
+    ...segs("predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, color: PREDICTED_COLOR, width: 2.8, points })),
+  ].filter((s) => visible === "both" || s.name.startsWith(visible === "actual" ? "Actual" : "Predicted"));
   const band = shown.map((q) => ({ x: ts(q.targetWeekStart), lo: q.low, hi: q.high }));
 
   return (
-    <Card title="Actual vs predicted, by week" id="wpv-h" how="The black line is each week’s real median PM2.5. The dashed teal line is what the model predicted the week before, and the shaded band is the likely range. The closer the lines, the better the forecast." flex="1 1 100%"
+    <Card title="Actual vs predicted, by week" id="wpv-h" how="The solid blue line is each week’s measured median PM2.5. The dashed orange line is CatBoost's prediction from the week before. The orange band is the likely range. Choose Actual only, Predicted only, or Both." flex="1 1 100%"
       hint={`${city}, ${y}: ${int(shown.length)} test weeks${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each point is a week's median PM2.5, predicted the week before. Shaded band is the likely range.`}>
       <div className="field" style={{ flex: "1 1 140px", maxWidth: 220 }}>
         <label className="lbl" htmlFor="wpv-year">Year</label>
@@ -65,10 +67,11 @@ function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city:
           {years.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
       </div>
-      <Legend items={[{ kind: "obs", label: "Actual weekly median" }, { kind: "pred", label: "Predicted (CatBoost)" }, { kind: "band", label: "Likely range" }]} />
+      <PredictionControls value={visible} onChange={setVisible} weekly />
       {shown.length === 0
         ? <p style={{ fontSize: 15, color: "var(--muted)" }}>No test weeks for {city} in {y}.</p>
-        : <LineChart label={`Actual versus CatBoost-predicted weekly median PM2.5 for ${city}, ${y}`} series={series} band={band}
+        : <LineChart key={`${city}-${y}-${visible}`} label={`${visible} weekly median PM2.5 for ${city}, ${y}`} series={series} band={visible === "actual" ? undefined : band} bandColor={PREDICTED_COLOR}
+            yMax={Math.max(5, ...shown.flatMap((q) => [q.actual, q.predicted, q.high])) * 1.1}
             xDomain={domain} xTicks={MONTH_NAMES.map((label, i) => ({ x: Date.UTC(y, i, 1), label }))} />}
     </Card>
   );
@@ -114,7 +117,7 @@ export function WeeklyModel() {
             </div>
             <Fold title="How it compares with simple baselines" hint="Scores for CatBoost and the baselines, and how the data was split">
               <div className="row">
-              <Card title="Model comparison" id="wcmp-h" how="MAE and RMSE are measures of the average miss in µg/m³, so lower is better. R² is how much of the ups and downs the model explains, so higher is better. The simple baselines show whether the model is actually better." chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>}
+              <Card title="Weekly CatBoost vs forecasting rules" id="wcmp-h" how="MAE and RMSE are measures of the average miss in µg/m³, so lower is better. R² is how much of the ups and downs the model explains, so higher is better. The three baselines are forecasting rules, not separately trained ML models; they show whether CatBoost adds value." chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>}
                 hint={`Next week's median PM2.5, ${int(split.testRows)} test weeks. Fitted on 2015–2022, validated on 2023, scored once on ${split.testFirstWeek.slice(0, 4)}–${split.testLastWeek.slice(0, 4)}`} flex="3 1 600px">
                 <div className="tablewrap"><table aria-labelledby="wcmp-h" style={{ minWidth: 620 }}>
                   <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th></tr></thead>
@@ -181,3 +184,4 @@ export function WeeklyModel() {
     </>
   );
 }
+
