@@ -134,9 +134,10 @@ def feature_importance(horizon: int = HORIZON):
 
 
 @app.get("/api/model/comparison", responses=ERRORS, tags=["model"])
-def model_comparison(request: Request, horizon: int = Query(1, ge=1, le=config.HORIZONS)):
+def model_comparison(request: Request, horizon: int = Query(1, ge=1, le=config.HORIZONS),
+                     aggregation: Literal["daily", "weekly"] = "daily"):
     """Four trained regressors, evaluated on identical test rows across all locations."""
-    return _camel(read_comparison(horizon, request.app.state.comparison_data_hash))
+    return _camel(read_comparison(horizon, request.app.state.comparison_data_hash, aggregation))
 
 
 # The built frontend (frontend/ -> static/) is served from the same process, so one command runs everything.

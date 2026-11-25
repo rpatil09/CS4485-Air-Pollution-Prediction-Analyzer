@@ -37,9 +37,14 @@ export interface Trends {
   weekday: number[]; correlations: { label: string; value: number }[];
 }
 export interface Scores { mae: number; rmse: number; r2: number | null; n: number; rmseImprovementPct?: number; maeImprovementPct?: number }
+export interface ComparisonRow {
+  id: string; validation: Scores | null; test: Scores | null;
+  parameters?: Record<string, string | number>;
+  trials?: { parameters: Record<string, string | number>; validation: Scores }[];
+}
 export interface ModelComparisonResult {
-  available: boolean; horizon: number; trainEnd: string; valEnd: string; testRows: number;
-  models: { id: string; validation: Scores | null; test: Scores | null }[];
+  available: boolean; horizon: number; aggregation: "daily" | "weekly"; trainEnd: string; valEnd: string; testRows: number;
+  locationCount?: number; currentCatboost?: ComparisonRow; models: ComparisonRow[];
 }
 export interface Metrics {
   model: string; trainedAt: string; scope: string; horizon: number; iterations: number;
