@@ -5,6 +5,7 @@ import { useApi, useLocation2 } from "../hooks";
 import { Async, BarRows, Card, Chip, Foot, Fold, Tile, TitleBlock } from "../components/ui";
 import { ACTUAL_COLOR, PREDICTED_COLOR, PredictionControls, type PredictionView } from "../components/PredictionControls";
 import { ModelComparison } from "../components/ModelComparison";
+import type { ComparisonDisplay } from "../components/ModelComparisonBars";
 import { ColumnBars, LineChart, Scatter, dateTicks, type Pt, type Series } from "../components/charts";
 import { EvaluationToolbar, type EvaluationSection } from "../components/EvaluationToolbar";
 import { WeeklyModel } from "../components/WeeklyModel";
@@ -152,6 +153,7 @@ export function Model() {
   const [view, setView] = useState<"daily" | "weekly">("daily");
   const [h, setH] = useState(1);
   const [section, setSection] = useState<EvaluationSection>("predictions");
+  const [comparisonDisplay, setComparisonDisplay] = useState<ComparisonDisplay>({ view: "table", metric: "testRmse" });
   const m = useApi(() => api.metrics(locId, h), [locId, h]);
   const p = useApi(() => api.predictions(locId, 1000, h), [locId, h]);
   const imp = useApi(() => api.importance(h), [h]);
@@ -159,7 +161,7 @@ export function Model() {
     <>
       <TitleBlock title="Model Evaluation" sub="Explore forecasts, compare trained models, and inspect errors using the same location and target filters." right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
       <EvaluationToolbar target={view} setTarget={setView} horizon={h} setHorizon={setH} section={section} setSection={setSection} />
-      {view === "weekly" ? <WeeklyModel section={section} /> : <>
+      {view === "weekly" ? <WeeklyModel section={section} comparisonDisplay={comparisonDisplay} onComparisonDisplayChange={setComparisonDisplay} /> : <>
       <Async state={m} label="Loading model scores…">{(d) => {
         const split = d.split;
         const tot = split.trainRows + split.valRows + split.testRows;
@@ -174,7 +176,7 @@ export function Model() {
             </>}
             {section === "comparison" && <>
               <div className="row">
-              <ModelComparison key={h} horizon={h} current={{ validation: d.overall.validation.catboost, test: d.overall.test.catboost }} />
+              <ModelComparison key={h} horizon={h} current={{ validation: d.overall.validation.catboost, test: d.overall.test.catboost }} display={comparisonDisplay} onDisplayChange={setComparisonDisplay} />
               <Card title="Chronological data split" id="vs-h" hint="Split by date, never shuffled" flex="2 1 340px">
                 <div style={{ display: "flex", height: 22, borderRadius: 6, overflow: "hidden", gap: 2 }}>
                   <div style={{ width: `${(split.trainRows / tot) * 100}%`, background: "#0E6B63" }} /><div style={{ width: `${(split.valRows / tot) * 100}%`, background: "#5B8DB8" }} /><div style={{ width: `${(split.testRows / tot) * 100}%`, background: "#9A6FB0" }} />
