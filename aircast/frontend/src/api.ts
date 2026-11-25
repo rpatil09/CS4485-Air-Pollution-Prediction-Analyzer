@@ -1,4 +1,4 @@
-import type { DataQuality, Forecast, HistoryPoint, Importance, Location, Meta, Metrics, PredictionPoint, Trends, WeeklyMetrics, WeeklyPrediction } from "./types";
+import type { DataQuality, Forecast, HistoryPoint, Importance, Location, Meta, Metrics, ModelComparisonResult, PredictionPoint, Trends, WeeklyMetrics, WeeklyPrediction } from "./types";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number) { super(message); }
@@ -16,6 +16,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
+  comparison: (horizon = 1) => get<ModelComparisonResult>(`/api/model/comparison?horizon=${horizon}`),
   meta: () => get<Meta>("/api/meta"),
   locations: () => get<Location[]>("/api/locations"),
   forecast: (id: string) => get<Forecast>(`/api/locations/${id}/forecast`),
@@ -28,3 +29,4 @@ export const api = {
   metrics: (id?: string, horizon = 1) => get<Metrics>(`/api/model/metrics?horizon=${horizon}${id ? `&location=${id}` : ""}`),
   importance: (horizon = 1) => get<Importance[]>(`/api/model/feature-importance?horizon=${horizon}`),
 };
+
