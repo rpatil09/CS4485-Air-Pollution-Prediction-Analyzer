@@ -33,8 +33,9 @@ weekly median target. See [the measured results report](MODEL_EVALUATION.md) for
 selected parameters, validation search budgets, dataset hash and environment versions.
 
 For each target, Linear Regression (OLS/Ridge), Random Forest, XGBoost, and CatBoost use the
-same feature table and exact eligible rows from the bundled EPA/NOAA CSV. Each method tests
-three explicit configurations using training years 2015–2022 and validation year 2023.
+same feature table and exact eligible rows from the bundled EPA/NOAA CSV. The initial search tests
+three configurations per method using training years 2015–2022 and validation year 2023;
+the broader CatBoost search below expands its budget to 16 candidates.
 **Only validation RMSE selects parameters.** Scaling for the linear models is fitted inside
 the training pipeline. The selected estimator is then refitted on training + validation and
 scored on 2024–2025. This is a bounded search, not a claim of globally optimal parameters.
@@ -60,3 +61,29 @@ series. The weekly range hides with the predicted series.
 If XGBoost reports a missing `libomp.dylib`, run `brew install libomp`, then restart
 `python run.py`. The pip update notice is unrelated. Missing XGBoost dependencies do not
 prevent the API or existing CatBoost forecasts from starting.
+
+## Broader CatBoost search
+Run `python -m scripts.tune_catboost` from `backend` to extend the initial three
+CatBoost trials with 13 fixed configurations per target. The search varies depth
+(4–10), learning rate, L2 regularization, split randomness, feature sampling, and
+Bayesian/Bernoulli/MVS bootstrapping. Each new trial allows up to 2,000 trees and
+stops after 75 validation rounds without improvement. Its best validation iteration
+becomes the fixed tree count when refitting on training + validation.
+
+Selection considers all 16 CatBoost candidates, including the original three, and
+uses validation RMSE exclusively. The other models retain their three-candidate
+search budgets; the table displays each budget. This expanded experiment reuses
+the previously reported test period, so it is not a new independent holdout study.
+No test score chooses a configuration or replaces the current forecasting model.
+
+Use `--target daily --horizons 1` for next-day only, `--target weekly` for weekly
+only, or no options for all seven daily targets plus weekly. Trials checkpoint
+after each fit and completed searches are reused. The comparison artifacts include
+before/after scores, all validation trials, selected parameters, and the search budget.
+
+Regenerate the results report after a completed broader search with
+`python -m scripts.report_comparison` from `backend`.
+
+See [the broader CatBoost tuning results](CATBOOST_TUNING_RESULTS.md) for measured before/after RMSE and the detailed-file sync status. The completed run's local workspace disconnected before its full JSONs could be retrieved; bundled detailed comparison artifacts currently retain the initial three-candidate results. Restore that workspace to sync its completed files, or run the broader search and report generator locally.
+
+From `backend`, regenerate the report after the broader search completes with `python -m scripts.report_comparison`.
