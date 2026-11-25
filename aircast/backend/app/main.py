@@ -13,6 +13,7 @@ from pydantic.alias_generators import to_camel
 
 from . import config, schemas as S
 from .store import AircastError, store
+from .comparison import fingerprint, read_comparison
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -25,6 +26,7 @@ ERRORS = {400: {"model": S.ErrorResponse}, 404: {"model": S.ErrorResponse}, 422:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     store.load()
+    app.state.comparison_data_hash = fingerprint()
     yield
 
 
@@ -131,7 +133,15 @@ def feature_importance(horizon: int = HORIZON):
     return store.feature_importance(horizon)
 
 
+@app.get("/api/model/comparison", responses=ERRORS, tags=["model"])
+def model_comparison(request: Request, horizon: int = Query(1, ge=1, le=config.HORIZONS),
+                     aggregation: Literal["daily", "weekly"] = "daily"):
+    """Four trained regressors, evaluated on identical test rows across all locations."""
+    return _camel(read_comparison(horizon, request.app.state.comparison_data_hash, aggregation))
+
+
 # The built frontend (frontend/ -> static/) is served from the same process, so one command runs everything.
 _STATIC = Path(__file__).resolve().parent.parent / "static"
 if _STATIC.exists():
     app.mount("/", StaticFiles(directory=_STATIC, html=True), name="frontend")
+

@@ -16,7 +16,7 @@ export function LineChart(p: {
   series: Series[]; label: string; xTicks: { x: number; label: string }[]; refY?: number; divider?: { x: number; label: string };
   mark?: Pt & { text: string }; yMax?: number; xDomain?: [number, number]; height?: number; tooltip?: boolean;
   /** Shaded range drawn under the lines, e.g. a forecast range. */
-  band?: { x: number; lo: number; hi: number }[];
+  band?: { x: number; lo: number; hi: number }[]; bandColor?: string;
 }) {
   const chartH = p.height ?? H;
   const [hovered, setHovered] = useState<Pt | null>(null);
@@ -31,7 +31,7 @@ export function LineChart(p: {
       <g stroke="#E6ECEA">{ticks.map((t) => <path key={t} d={`M${L} ${Y(t)}H${W - R}`} />)}</g>
       <g fontSize="13" fill="#566663" textAnchor="end">{ticks.map((t) => <text key={t} x={L - 8} y={Y(t) + 4}>{Math.round(t)}</text>)}</g>
       {p.band && p.band.length > 1 && (
-        <polygon fill="#0E6B63" fillOpacity="0.14"
+        <polygon fill={p.bandColor ?? "#0E6B63"} fillOpacity="0.14"
           points={[...p.band.map((b) => `${X(b.x).toFixed(1)},${Y(b.hi).toFixed(1)}`), ...[...p.band].reverse().map((b) => `${X(b.x).toFixed(1)},${Y(b.lo).toFixed(1)}`)].join(" ")} />
       )}
       {p.refY != null && <path d={`M${L} ${Y(p.refY)}H${W - R}`} stroke="#2E9A58" strokeWidth="1.8" strokeDasharray="1 4" strokeLinecap="round" />}
@@ -70,12 +70,13 @@ export function LineChart(p: {
             <text x={Math.min(X(hovered.x) + 22, W - 185)} y={40} fontSize={13} fontWeight={600} fill="#10201E">
               {new Date(hovered.x).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
             </text>
-            <text x={Math.min(X(hovered.x) + 22, W - 185)} y={60} fontSize={13} fill="#10201E">
-              Actual: {p.series.filter((s) => s.name.startsWith("Actual")).flatMap((s) => s.points).find((q) => q.x === hovered.x)?.y.toFixed(1) ?? "N/A"} µg/m³
-            </text>
-            <text x={Math.min(X(hovered.x) + 22, W - 185)} y={79} fontSize={13} fill="#0E6B63">   
-              Predicted: {p.series.filter((s) => s.name.startsWith("Predicted")).flatMap((s) => s.points).find((q) => q.x === hovered.x)?.y.toFixed(1) ?? "N/A"} µg/m³
-            </text>
+            {["Actual", "Predicted"].filter((name) => p.series.some((s) => s.name.startsWith(name))).map((name, i) => {
+              const match = p.series.find((s) => s.name.startsWith(name) && s.points.some((q) => q.x === hovered.x));
+              const point = match?.points.find((q) => q.x === hovered.x);
+              return <text key={name} x={Math.min(X(hovered.x) + 22, W - 185)} y={60 + i * 19} fontSize={13} fill={match?.color ?? "#10201E"}>
+                {name}: {point?.y.toFixed(1) ?? "N/A"} µg/m³
+              </text>;
+            })}
           </g>
         )}
         
@@ -204,3 +205,4 @@ export function ColumnBars({ items, unit, highlight }: { items: { label: string;
     </svg>
   );
 }
+
