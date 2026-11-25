@@ -2,8 +2,11 @@ import { useMemo, useState } from "react";
 import { api } from "../api";
 import { MONTH_NAMES, fmt, int, shortDate, ts } from "../format";
 import { useApi, useLocation2 } from "../hooks";
-import { Async, BarRows, Card, Chip, Foot, Fold, HorizonSelect, Legend, LocationSelect, Tile, TitleBlock } from "../components/ui";
+import { Async, BarRows, Card, Chip, Foot, Fold, Tile, TitleBlock } from "../components/ui";
+import { ACTUAL_COLOR, PREDICTED_COLOR, PredictionControls, type PredictionView } from "../components/PredictionControls";
+import { ModelComparison } from "../components/ModelComparison";
 import { ColumnBars, LineChart, Scatter, dateTicks, type Pt, type Series } from "../components/charts";
+import { EvaluationToolbar, type EvaluationSection } from "../components/EvaluationToolbar";
 import { WeeklyModel } from "../components/WeeklyModel";
 import type { HorizonScores, Metrics, PredictionPoint } from "../types";
 
@@ -89,6 +92,7 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
   const years = useMemo(() => [...new Set(pts.map((q) => Number(q.targetDate.slice(0, 4))))].sort(), [pts]);
   const [year, setYear] = useState<number | null>(null);
   const [month, setMonth] = useState(-1); // -1 = all months
+  const [visible, setVisible] = useState<PredictionView>("both");
   const changeMonth = (direction: number) => {
     setMonth((current) => {
       if (current === -1) return direction > 0 ? 0 : 11;
@@ -108,13 +112,13 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
   const period = month < 0 ? `${y}` : `${MONTH_NAMES[month]} ${y}`;
 
   const series: Series[] = [
-    ...segments(shown, "actual").map((points, i) => ({ name: `Actual ${i}`, color: "#10201E", width: 3, points })),
-    ...segments(shown, "predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, dashPattern: "10 5", color: "#0E6B63", width: 2.4, points })),
+    ...segments(shown, "actual").map((points, i) => ({ name: `Actual ${i}`, color: ACTUAL_COLOR, width: 3, points })),
+    ...segments(shown, "predicted").map((points, i) => ({ name: `Predicted ${i}`, dashed: true, dashPattern: "7 4", color: PREDICTED_COLOR, width: 2.8, points })),
 
-  ];
+  ].filter((s) => visible === "both" || s.name.startsWith(visible === "actual" ? "Actual" : "Predicted"));
 
   return (
-    <Card title="Actual vs predicted" id="pv-h" how="The black line is what was really measured. The dashed teal line is what the model predicted the day before. The closer the two lines are, the better the forecast." flex="1 1 100%"
+    <Card title="Actual vs predicted" id="pv-h" how={`The solid blue line is measured PM2.5. The dashed orange line is CatBoost's prediction ${h === 1 ? "from the day before" : `from ${h} days before`}. Choose Actual only, Predicted only, or Both. Closer lines mean a more accurate forecast.`} flex="1 1 100%"
       hint={`${city}, ${period}: ${int(shown.length)} test days${mae != null ? `, MAE ${fmt(mae, 2)} µg/m³` : ""}. Each prediction was made ${h === 1 ? "the day before" : `${h} days before`}.`}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 16px" }}>
         <div className="field" style={{ flex: "1 1 140px" }}>
@@ -135,10 +139,10 @@ function ActualVsPredicted({ pts, city, h }: { pts: PredictionPoint[]; city: str
         <button type="button" className="month-nav-btn" onClick={() => changeMonth(1)}>Next →</button>
       </div>
       </div>
-      <Legend items={[{ kind: "obs", label: "Actual" }, { kind: "pred", label: "Predicted (CatBoost)" }]} />
+      <PredictionControls value={visible} onChange={setVisible} />
       {shown.length === 0
         ? <p style={{ fontSize: 15, color: "var(--muted)" }}>No test days for {city} in {period}.</p>
-        : <LineChart height={360} tooltip={true} label={`Actual versus CatBoost-predicted PM2.5 for ${city}, ${period}`} series={series} xTicks={xTicks} xDomain={domain} />}
+        : <LineChart key={`${city}-${period}-${visible}-${h}`} height={360} tooltip={true} yMax={Math.max(5, ...shown.flatMap((q) => [q.actual, q.predicted])) * 1.1} label={`${visible === "both" ? "Actual and predicted" : visible} PM2.5 for ${city}, ${period}`} series={series} xTicks={xTicks} xDomain={domain} />}
     </Card>
   );
 }
@@ -147,46 +151,30 @@ export function Model() {
   const { locId, loc, setLocId } = useLocation2();
   const [view, setView] = useState<"daily" | "weekly">("daily");
   const [h, setH] = useState(1);
+  const [section, setSection] = useState<EvaluationSection>("predictions");
   const m = useApi(() => api.metrics(locId, h), [locId, h]);
   const p = useApi(() => api.predictions(locId, 1000, h), [locId, h]);
   const imp = useApi(() => api.importance(h), [h]);
   return (
     <>
-      <TitleBlock title="Model Evaluation" sub={view === "daily" ? "PM2.5 1 to 7 days ahead · CatBoost vs simple baselines · test period used once" : "Next week's median PM2.5 · CatBoost vs simple baselines · test weeks used once"} right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
-      <div className="seg" role="group" aria-label="Forecast type" style={{ marginBottom: 16 }}>
-        <button type="button" aria-pressed={view === "daily"} onClick={() => setView("daily")}>Daily forecasts</button>
-        <button type="button" aria-pressed={view === "weekly"} onClick={() => setView("weekly")}>Weekly predictions</button>
-      </div>
-      {view === "weekly" ? <WeeklyModel /> : <>
-      <div className="banner" role="note"><b>All numbers are real model output</b> from the trained CatBoost models, measured on days they never saw. Settings were tuned on 2023 only.</div>
-      <div className="controls"><LocationSelect /><HorizonSelect value={h} onChange={setH} /></div>
+      <TitleBlock title="Model Evaluation" sub="Explore forecasts, compare trained models, and inspect errors using the same location and target filters." right={loc?.primary ? <Chip kind="primary">Primary Case Study</Chip> : undefined} />
+      <EvaluationToolbar target={view} setTarget={setView} horizon={h} setHorizon={setH} section={section} setSection={setSection} />
+      {view === "weekly" ? <WeeklyModel section={section} /> : <>
       <Async state={m} label="Loading model scores…">{(d) => {
         const split = d.split;
         const tot = split.trainRows + split.valRows + split.testRows;
-        const rows: [string, string][] = [["persistence", "Same-as-today baseline"], ["climatology", "Usual-level baseline"], ["blend", "Blend baseline"], ["catboost", "CatBoost"]];
         return (
           <>
+            {section === "predictions" && <>
             <Tiles m={d} />
             <div className="row">
               <Async state={p}>{(pts) => <ActualVsPredicted pts={pts} city={loc?.name ?? ""} h={h} />}</Async>
             </div>
             <div className="row"><ErrorByDays rows={d.horizons} h={h} setH={setH} scope={d.scope} /></div>
-            <Fold title="How it compares with simple baselines" hint="Scores for CatBoost and the baselines, and how the data was split">
+            </>}
+            {section === "comparison" && <>
               <div className="row">
-              <Card title="Model comparison" id="cmp-h" how="MAE and RMSE are measures of the average miss in µg/m³, so lower is better. R² is how much of the ups and downs the model explains, so higher is better. The simple baselines are shown so you can see whether the model is actually better." chip={<Chip kind="real">All {d.perLocation.length} locations</Chip>} hint={`${daysAhead(h)[0].toUpperCase()}${daysAhead(h).slice(1)}, ${d.iterations} trees. Fitted on ${split.trainStart.slice(0, 4)}–${Number(split.trainEnd.slice(0, 4)) - 1}, validated on ${Number(split.trainEnd.slice(0, 4))}, scored once on ${split.valEnd.slice(0, 4)}–${split.testEnd.slice(0, 4)}`} flex="3 1 600px">
-                <div className="tablewrap"><table aria-labelledby="cmp-h" style={{ minWidth: 620 }}>
-                  <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th><th>RMSE vs baseline</th></tr></thead>
-                  <tbody>{rows.map(([k, name]) => {
-                    const v = d.overall.validation[k], t = d.overall.test[k];
-                    return (
-                      <tr key={k} className={k === "catboost" ? "hl" : ""}>
-                        <td style={{ fontWeight: k === "catboost" ? 600 : 500 }}>{name}{k === "catboost" && <div style={{ fontSize: 13, fontWeight: 500, color: "var(--teal-d)" }}>the forecasting model</div>}</td>
-                        <td className="m">{fmt(v.rmse, 2)}</td><td className="m">{fmt(t.mae, 2)}</td><td className="m">{fmt(t.rmse, 2)}</td><td className="m">{fmt(t.r2, 2)}</td>
-                        <td style={{ color: "var(--muted)" }}>{k === "persistence" ? "baseline" : `${fmt(t.rmseImprovementPct)}%`}</td>
-                      </tr>);
-                  })}</tbody></table></div>
-                <p style={{ fontSize: 15, color: "var(--muted)" }}>Same as today: predict today's PM2.5. Usual level: that city's 2015–2022 average for the target day's month. Blend: 55% today plus 45% usual level.</p>
-              </Card>
+              <ModelComparison key={h} horizon={h} current={{ validation: d.overall.validation.catboost, test: d.overall.test.catboost }} />
               <Card title="Chronological data split" id="vs-h" hint="Split by date, never shuffled" flex="2 1 340px">
                 <div style={{ display: "flex", height: 22, borderRadius: 6, overflow: "hidden", gap: 2 }}>
                   <div style={{ width: `${(split.trainRows / tot) * 100}%`, background: "#0E6B63" }} /><div style={{ width: `${(split.valRows / tot) * 100}%`, background: "#5B8DB8" }} /><div style={{ width: `${(split.testRows / tot) * 100}%`, background: "#9A6FB0" }} />
@@ -198,7 +186,8 @@ export function Model() {
                 <p style={{ fontSize: 15, color: "var(--muted)" }}>The test years are not used to tune the model. After validation, the model is refit on training plus validation, then scored once.</p>
               </Card>
               </div>
-            </Fold>
+            </>}
+            {section === "details" && <>
             <Fold title="Where it does well and where it misses" hint="By pollution level, season, and predicted vs actual">
               <div className="row">
               <Card title={`${loc?.primary ? "Dallas-specific performance" : `${loc?.name} performance`}`} id="st-h" how="Days are sorted into low, medium and high pollution. Each bar is the average miss for that group, so a shorter bar is more accurate. “Actual” and “predicted” are the average values for that group." hint={`CatBoost error on test days, ${daysAhead(h)}, grouped by actual PM2.5`} flex="3 1 520px">
@@ -241,6 +230,7 @@ export function Model() {
               </Card>
               </div>
             </Fold>
+            </>}
           </>
         );
       }}</Async>
@@ -250,3 +240,4 @@ export function Model() {
     </>
   );
 }
+
