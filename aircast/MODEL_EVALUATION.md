@@ -1,64 +1,81 @@
 # AirCast measured model evaluation
 
-**Initial three-candidate comparison.** The broader 16-candidate CatBoost search has completed; see [its measured RMSE summary and sync status](CATBOOST_TUNING_RESULTS.md). The full new JSONs could not be retrieved after the local workspace disconnected, so the detailed metrics below remain the initial results.
+Measured from the bundled EPA/NOAA dataset across all 23 locations. Forecasts continue to use the existing CatBoost models; tuned rows are evaluation candidates.
 
-All results below were measured from the bundled EPA/NOAA dataset, not estimated. Forecasting continues to use the existing CatBoost artifacts. Tuned estimators are evaluation candidates.
+Dataset SHA-256: `94b6b351c6ee29c8385b61fa5ede515f40fa5f7f0c4272b85722ab9b5ac0bf6a`.
 
-Dataset: `backend/data/combined_epa_noaa_2015_2025_clean.csv`. SHA-256: `94b6b351c6ee29c8385b61fa5ede515f40fa5f7f0c4272b85722ab9b5ac0bf6a`. Git blob: `a4289c820036efa0f6cfc006607b44c7a02aac20`. All 23 locations.
+## Method
 
-Training: 2015–2022. Parameter selection: lowest 2023 validation RMSE among three explicit candidates for each model. Selected estimators are refitted on training + validation, then evaluated on 2024–2025 test rows. The same eligible rows and feature columns are used for every model within each target. Features never include the future target. Linear scaling is fitted on the training rows inside a pipeline.
+Training: 2015–2022; validation: 2023; test: 2024–2025. Each model uses identical eligible rows, features and chronological boundaries within a target. Linear scaling is fitted on training rows inside its pipeline. Features use current/past observations only.
 
-Each daily horizon is a separate target. Weekly results predict next calendar week’s median PM2.5, not a seven-day daily-forecast average. Do not compare raw errors between different targets as though they measure the same task. This bounded validation search does not establish globally optimal parameters. Test metrics are reported, not used to select parameters or promote a forecasting model.
+Linear regression, Random Forest and XGBoost each retain three validation candidates. CatBoost considers the original three plus 13 additional configurations (16 total per target). The broader search varies depth 4–10, learning rate, L2 regularization, split randomness, feature sampling and compatible Bayesian/Bernoulli/MVS sampling settings. New trials allow up to 2,000 trees with early stopping after 75 non-improving validation rounds.
+
+Validation RMSE selects both configuration and tree count. The winner is refitted on training + validation, with that fixed tree count, then scored on the test period. The previous validation winner remains a candidate. No test score selects a configuration or replaces the current forecaster.
+
+This is a bounded search, not a global optimum guarantee. It reuses previously reported test years and is not a new independent holdout study. CatBoost has a larger search budget than the other methods. Compare models within their forecast target: next week's median is a different target from a daily concentration.
+
+## CatBoost before and after the broader search
+
+Before means the prior three-candidate winner, not necessarily the current forecasting model.
+
+| Target | Before val RMSE | After val RMSE | Before test RMSE | After test RMSE | Current forecast test RMSE |
+|---|---:|---:|---:|---:|---:|
+| Day 1 | 3.78822 | 3.78794 | 5.49240 | 5.51285 | 5.49240 |
+| Day 2 | 4.40053 | 4.40053 | 6.12388 | 6.12388 | 6.13490 |
+| Day 3 | 4.58887 | 4.57977 | 6.33983 | 6.34132 | 6.35699 |
+| Day 4 | 4.68621 | 4.67665 | 6.71324 | 6.73350 | 6.71324 |
+| Day 5 | 4.77803 | 4.77803 | 6.52319 | 6.52319 | 6.52319 |
+| Day 6 | 4.83514 | 4.83489 | 6.55949 | 6.58841 | 6.60141 |
+| Day 7 | 4.89730 | 4.87433 | 6.85421 | 6.86615 | 6.88456 |
+| Weekly median | 3.57412 | 3.44731 | 4.63080 | 4.64965 | 4.70502 |
+
+Lower MAE/RMSE is better; higher R² is better. Error units are µg/m³. A lower validation error does not guarantee a lower test error.
 
 ## Environment
 
 | Dependency | Version |
 |---|---|
 | Python | 3.14.0 |
+| numpy | 2.5.5 |
 | pandas | 3.1.1 |
-| NumPy | 2.5.5 |
 | scikit-learn | 1.9.1 |
-| XGBoost | 3.4.1 |
-| CatBoost | 1.2.10 |
+| xgboost | 3.4.1 |
+| catboost | 1.2.10 |
 
-Random seeds: 42 for tree models. Tree training uses at most four threads per estimator. OLS/Ridge are deterministic.
+Tree model seed: 42; at most four threads per estimator. All trials and effective best tree counts are retained in the comparison JSONs.
 
 ## Daily PM2.5 · 1 day(s) ahead
 
-Train rows: 31,823; validation rows: 7,494; test rows: 14,967; inputs: 38.
+Training rows: 31,823; validation rows: 7,494; test rows: 14,967; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 3.8708 | 2.9270 | 5.6030 | 0.3952 |
-| Random Forest | 3.8183 | 2.8890 | 5.5201 | 0.4129 |
-| XGBoost | 3.8163 | 2.8669 | 5.4986 | 0.4175 |
-| CatBoost · tuned | 3.7882 | 2.8419 | 5.4924 | 0.4188 |
-| CatBoost · current | 3.7882 | 2.8419 | 5.4924 | 0.4188 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 3.87082 | 2.92704 | 5.60299 | 0.39518 |
+| Random Forest | 3 | 3.81832 | 2.88903 | 5.52011 | 0.41294 |
+| XGBoost | 3 | 3.81629 | 2.86693 | 5.49860 | 0.41751 |
+| CatBoost · tuned | 16 | 3.78794 | 2.84385 | 5.51285 | 0.41448 |
+| CatBoost · current | saved model | 3.78822 | 2.84189 | 5.49240 | 0.41882 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=200, min_samples_leaf=5, max_features=0.33`.
 - **XGBoost**: `n_estimators=500, max_depth=4, learning_rate=0.05, min_child_weight=5, reg_lambda=10.0`.
-- **CatBoost · tuned**: `iterations=418, depth=8, learning_rate=0.03`.
+- **CatBoost · tuned**: `iterations=605, depth=9, learning_rate=0.03, l2_leaf_reg=30.0, random_strength=1.0, bootstrap_type=Bernoulli, subsample=0.8, rsm=0.8`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h1.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h1.json`.
 
 ## Daily PM2.5 · 2 day(s) ahead
 
-Train rows: 31,490; validation rows: 7,413; test rows: 14,796; inputs: 38.
+Training rows: 31,490; validation rows: 7,413; test rows: 14,796; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.4751 | 3.4987 | 6.0495 | 0.2516 |
-| Random Forest | 4.4588 | 3.5439 | 6.1156 | 0.2351 |
-| XGBoost | 4.4877 | 3.5492 | 6.1705 | 0.2213 |
-| CatBoost · tuned | 4.4005 | 3.4880 | 6.1239 | 0.2330 |
-| CatBoost · current | 4.4370 | 3.4901 | 6.1349 | 0.2303 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.47508 | 3.49867 | 6.04953 | 0.25155 |
+| Random Forest | 3 | 4.45875 | 3.54392 | 6.11559 | 0.23511 |
+| XGBoost | 3 | 4.48772 | 3.54917 | 6.17051 | 0.22131 |
+| CatBoost · tuned | 16 | 4.40053 | 3.48804 | 6.12388 | 0.23304 |
+| CatBoost · current | saved model | 4.43703 | 3.49009 | 6.13490 | 0.23028 |
 
 Selected configurations:
 
@@ -67,67 +84,61 @@ Selected configurations:
 - **XGBoost**: `n_estimators=500, max_depth=4, learning_rate=0.05, min_child_weight=5, reg_lambda=10.0`.
 - **CatBoost · tuned**: `iterations=600, depth=6, learning_rate=0.03, l2_leaf_reg=10.0`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h2.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h2.json`.
 
 ## Daily PM2.5 · 3 day(s) ahead
 
-Train rows: 33,297; validation rows: 7,348; test rows: 14,718; inputs: 38.
+Training rows: 33,297; validation rows: 7,348; test rows: 14,718; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.6482 | 3.6114 | 6.2043 | 0.2155 |
-| Random Forest | 4.6427 | 3.7297 | 6.3731 | 0.1722 |
-| XGBoost | 4.6337 | 3.6868 | 6.3509 | 0.1780 |
-| CatBoost · tuned | 4.5889 | 3.6764 | 6.3398 | 0.1808 |
-| CatBoost · current | 4.6043 | 3.6847 | 6.3570 | 0.1764 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.64823 | 3.61140 | 6.20429 | 0.21547 |
+| Random Forest | 3 | 4.64269 | 3.72973 | 6.37313 | 0.17219 |
+| XGBoost | 3 | 4.63368 | 3.68680 | 6.35090 | 0.17796 |
+| CatBoost · tuned | 16 | 4.57977 | 3.67257 | 6.34132 | 0.18043 |
+| CatBoost · current | saved model | 4.60431 | 3.68467 | 6.35699 | 0.17638 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=200, min_samples_leaf=5, max_features=0.33`.
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
-- **CatBoost · tuned**: `iterations=600, depth=6, learning_rate=0.03, l2_leaf_reg=10.0`.
+- **CatBoost · tuned**: `iterations=647, depth=6, learning_rate=0.02, l2_leaf_reg=3.0, random_strength=0.0, bootstrap_type=Bernoulli, subsample=0.8, rsm=0.8`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h3.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h3.json`.
 
 ## Daily PM2.5 · 4 day(s) ahead
 
-Train rows: 31,116; validation rows: 7,290; test rows: 14,575; inputs: 38.
+Training rows: 31,116; validation rows: 7,290; test rows: 14,575; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.7511 | 3.6535 | 6.5477 | 0.1848 |
-| Random Forest | 4.7801 | 3.8121 | 6.7549 | 0.1323 |
-| XGBoost | 4.7730 | 3.7388 | 6.7237 | 0.1403 |
-| CatBoost · tuned | 4.6862 | 3.7324 | 6.7132 | 0.1430 |
-| CatBoost · current | 4.6862 | 3.7324 | 6.7132 | 0.1430 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.75107 | 3.65351 | 6.54766 | 0.18475 |
+| Random Forest | 3 | 4.78014 | 3.81208 | 6.75486 | 0.13234 |
+| XGBoost | 3 | 4.77302 | 3.73884 | 6.72365 | 0.14034 |
+| CatBoost · tuned | 16 | 4.67665 | 3.73596 | 6.73350 | 0.13782 |
+| CatBoost · current | saved model | 4.68621 | 3.73239 | 6.71324 | 0.14300 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=200, min_samples_leaf=5, max_features=0.33`.
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
-- **CatBoost · tuned**: `iterations=341, depth=8, learning_rate=0.03`.
+- **CatBoost · tuned**: `iterations=296, depth=6, learning_rate=0.05, l2_leaf_reg=10.0, random_strength=0.5, bootstrap_type=Bernoulli, subsample=0.8, rsm=0.8`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h4.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h4.json`.
 
 ## Daily PM2.5 · 5 day(s) ahead
 
-Train rows: 31,018; validation rows: 7,249; test rows: 14,492; inputs: 38.
+Training rows: 31,018; validation rows: 7,249; test rows: 14,492; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.8276 | 3.6472 | 6.3301 | 0.1875 |
-| Random Forest | 4.8292 | 3.7866 | 6.5497 | 0.1301 |
-| XGBoost | 4.8449 | 3.7490 | 6.5667 | 0.1256 |
-| CatBoost · tuned | 4.7780 | 3.7292 | 6.5232 | 0.1371 |
-| CatBoost · current | 4.7780 | 3.7292 | 6.5232 | 0.1371 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.82759 | 3.64717 | 6.33005 | 0.18748 |
+| Random Forest | 3 | 4.82921 | 3.78659 | 6.54969 | 0.13012 |
+| XGBoost | 3 | 4.84495 | 3.74902 | 6.56668 | 0.12560 |
+| CatBoost · tuned | 16 | 4.77803 | 3.72924 | 6.52319 | 0.13715 |
+| CatBoost · current | saved model | 4.77803 | 3.72924 | 6.52319 | 0.13715 |
 
 Selected configurations:
 
@@ -136,81 +147,78 @@ Selected configurations:
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
 - **CatBoost · tuned**: `iterations=263, depth=8, learning_rate=0.03`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h5.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h5.json`.
 
 ## Daily PM2.5 · 6 day(s) ahead
 
-Train rows: 34,059; validation rows: 7,202; test rows: 14,470; inputs: 38.
+Training rows: 34,059; validation rows: 7,202; test rows: 14,470; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.8797 | 3.6691 | 6.3517 | 0.1879 |
-| Random Forest | 4.8941 | 3.8009 | 6.6180 | 0.1183 |
-| XGBoost | 4.8835 | 3.7378 | 6.5616 | 0.1333 |
-| CatBoost · tuned | 4.8351 | 3.7353 | 6.5595 | 0.1338 |
-| CatBoost · current | 4.8436 | 3.7607 | 6.6014 | 0.1227 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.87972 | 3.66909 | 6.35169 | 0.18786 |
+| Random Forest | 3 | 4.89408 | 3.80092 | 6.61795 | 0.11834 |
+| XGBoost | 3 | 4.88354 | 3.73776 | 6.56155 | 0.13330 |
+| CatBoost · tuned | 16 | 4.83489 | 3.74877 | 6.58841 | 0.12620 |
+| CatBoost · current | saved model | 4.84361 | 3.76066 | 6.60141 | 0.12275 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=200, min_samples_leaf=5, max_features=0.33`.
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
-- **CatBoost · tuned**: `iterations=500, depth=5, learning_rate=0.03, l2_leaf_reg=5.0`.
+- **CatBoost · tuned**: `iterations=156, depth=5, learning_rate=0.05, l2_leaf_reg=30.0, random_strength=0.5, bootstrap_type=Bayesian, bagging_temperature=0.25`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h6.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h6.json`.
 
 ## Daily PM2.5 · 7 day(s) ahead
 
-Train rows: 30,895; validation rows: 7,163; test rows: 14,370; inputs: 38.
+Training rows: 30,895; validation rows: 7,163; test rows: 14,370; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 4.9245 | 3.6836 | 6.5827 | 0.1812 |
-| Random Forest | 4.9470 | 3.8330 | 6.9183 | 0.0956 |
-| XGBoost | 4.9339 | 3.7865 | 6.8518 | 0.1129 |
-| CatBoost · tuned | 4.8973 | 3.7860 | 6.8542 | 0.1123 |
-| CatBoost · current | 4.9056 | 3.7957 | 6.8846 | 0.1044 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 4.92449 | 3.68357 | 6.58274 | 0.18121 |
+| Random Forest | 3 | 4.94699 | 3.83302 | 6.91829 | 0.09561 |
+| XGBoost | 3 | 4.93393 | 3.78651 | 6.85185 | 0.11290 |
+| CatBoost · tuned | 16 | 4.87433 | 3.79423 | 6.86615 | 0.10919 |
+| CatBoost · current | saved model | 4.90560 | 3.79566 | 6.88456 | 0.10441 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=200, min_samples_leaf=5, max_features=0.33`.
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
-- **CatBoost · tuned**: `iterations=500, depth=5, learning_rate=0.03, l2_leaf_reg=5.0`.
+- **CatBoost · tuned**: `iterations=221, depth=6, learning_rate=0.05, l2_leaf_reg=10.0, random_strength=0.5, bootstrap_type=Bernoulli, subsample=0.8, rsm=0.8`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_h7.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_h7.json`.
 
 ## Next week's median PM2.5
 
-Train rows: 4,605; validation rows: 1,056; test rows: 2,136; inputs: 38.
+Training rows: 4,605; validation rows: 1,056; test rows: 2,136; inputs: 38.
 
-| Model | Validation RMSE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Linear regression (baseline) | 3.4688 | 2.3835 | 4.2666 | 0.3619 |
-| Random Forest | 3.5718 | 2.5122 | 4.6515 | 0.2416 |
-| XGBoost | 3.5487 | 2.5768 | 4.6670 | 0.2366 |
-| CatBoost · tuned | 3.5741 | 2.5180 | 4.6308 | 0.2483 |
-| CatBoost · current | 3.5757 | 2.5446 | 4.7050 | 0.2241 |
-
-MAE and RMSE are in µg/m³. Lower error is better; higher R² is better.
+| Model | Candidates | Validation RMSE | Test MAE | Test RMSE | Test R² |
+|---|---:|---:|---:|---:|---:|
+| Linear regression (baseline) | 3 | 3.46882 | 2.38354 | 4.26660 | 0.36193 |
+| Random Forest | 3 | 3.57180 | 2.51218 | 4.65152 | 0.24161 |
+| XGBoost | 3 | 3.54869 | 2.57683 | 4.66697 | 0.23656 |
+| CatBoost · tuned | 16 | 3.44731 | 2.51054 | 4.64965 | 0.24222 |
+| CatBoost · current | saved model | 3.57573 | 2.54458 | 4.70502 | 0.22406 |
 
 Selected configurations:
 
 - **Linear regression (baseline)**: `method=Ridge, alpha=100.0`.
 - **Random Forest**: `n_estimators=300, min_samples_leaf=3, max_features=0.5`.
 - **XGBoost**: `n_estimators=500, max_depth=3, learning_rate=0.03, reg_lambda=5.0`.
-- **CatBoost · tuned**: `iterations=500, depth=5, learning_rate=0.03, l2_leaf_reg=5.0`.
+- **CatBoost · tuned**: `iterations=71, depth=6, learning_rate=0.08, l2_leaf_reg=30.0, random_strength=2.0, bootstrap_type=Bayesian, bagging_temperature=1.0`.
 
-All three trial configurations and their validation scores, plus per-city test scores, are in `backend/artifacts/comparison_weekly.json`.
+All validation trials and per-city scores: `backend/artifacts/comparison_weekly.json`.
 
-## Interpretation
+## Reproduce
 
-For next-day PM2.5, the existing CatBoost settings win the CatBoost validation search, so the tuned next-day CatBoost and current forecasting model have identical scores. CatBoost has the lowest next-day test error among the four selected estimators. Linear regression has lower test RMSE than the selected tree models for horizons 2–7 and the weekly median in this run. This is an observed comparison, not a reason to retune against test data.
+From `backend`:
 
-## Validation
+```bash
+python -m scripts.tune_catboost
+python -m scripts.report_comparison
+```
 
-Backend suite: 19 tests passed, plus the additional comparison-target API test passed in the targeted three-test run (20 unique tests). TypeScript checking, frontend bundling, compact-table rendering, saved-CatBoost fallback and all six target/view combinations passed. All eight real-data comparison API responses were checked for matching row counts, selected validation winners, finite JSON and complete metrics.
+Searches resume checkpointed trials and skip completed targets. Forecast weights, intervals, saved forecasting metrics and prediction lines are preserved. Expanded searches and their reused test period should be reported alongside the original results.

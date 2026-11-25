@@ -31,15 +31,17 @@ This is evidence that a more extensive parameter search does not guarantee bette
 - Weekly expanded winner: depth 6, learning rate 0.08, L2 regularization 30, random strength 2, Bayesian bootstrap, bagging temperature 1; 71 trees selected by validation.
 - Current next-day forecaster: 418 trees, depth 8, learning rate 0.03. Its forecast artifacts were preserved.
 
-## Detailed-file sync status
+## Complete metrics available
 
-The local workspace disconnected after all fits completed and before the full updated JSONs could be retrieved for publishing. The table above preserves the measured RMSE summaries from the completed logs. The repository's comparison JSONs and MODEL_EVALUATION.md still contain the earlier three-candidate results; they have not been replaced with incomplete or reconstructed MAE/R² values.
+The completed results have been recovered and synced. All eight comparison JSONs now contain the 16 CatBoost validation trials, selected configurations, full validation/test MAE, RMSE and R², and per-city test scores. See [the complete evaluation report](MODEL_EVALUATION.md) and [the metrics CSV](backend/artifacts/model_comparison_summary.csv).
 
-The broader search implementation, report generator, tested configurations, and UI trial-count label are saved in this commit. Nine targeted regression tests and TypeScript checking passed. To regenerate the complete updated JSONs and report from the repository, activate the project environment and run from `aircast/backend`:
+The app reads these cached results directly; retraining is unnecessary for the bundled dataset. All eight comparison API responses were checked against the dataset hash and 16-trial search budget. Nine targeted regression tests and TypeScript checking passed.
+
+To reproduce from `aircast/backend` with the project environment active:
 
 ```bash
 python -m scripts.tune_catboost
 python -m scripts.report_comparison
 ```
 
-Completed searches and individual trials are checkpointed. If the disconnected workspace is restored, its already-completed comparison files can be synced instead of rerunning.
+Completed targets and individual trials are checkpointed. Current forecast weights and prediction lines remain unchanged.
