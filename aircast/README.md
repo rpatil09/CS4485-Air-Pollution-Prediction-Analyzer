@@ -84,6 +84,6 @@ before/after scores, all validation trials, selected parameters, and the search 
 Regenerate the results report after a completed broader search with
 `python -m scripts.report_comparison` from `backend`.
 
-See [the broader CatBoost tuning results](CATBOOST_TUNING_RESULTS.md) for measured before/after RMSE and the detailed-file sync status. The completed run's local workspace disconnected before its full JSONs could be retrieved; bundled detailed comparison artifacts currently retain the initial three-candidate results. Restore that workspace to sync its completed files, or run the broader search and report generator locally.
+See [the broader CatBoost tuning results](CATBOOST_TUNING_RESULTS.md) for measured before/after RMSE and the detailed-file sync status. The completed run's full comparison JSONs, validation trials, per-city scores and CSV are bundled in the repository. Cached results load without rerunning the search.
 
 From `backend`, regenerate the report after the broader search completes with `python -m scripts.report_comparison`.

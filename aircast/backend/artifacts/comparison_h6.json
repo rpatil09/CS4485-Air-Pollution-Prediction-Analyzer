@@ -629,23 +629,26 @@
     },
     {
       "id": "catboost",
+      "parameters": {
+        "iterations": 156,
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 30.0,
+        "random_strength": 0.5,
+        "bootstrap_type": "Bayesian",
+        "bagging_temperature": 0.25
+      },
       "validation": {
-        "mae": 3.501509345191907,
-        "rmse": 4.835140851886029,
+        "mae": 3.51283072508326,
+        "rmse": 4.834889721623462,
         "n": 7202,
-        "r2": 0.16040416710219763
+        "r2": 0.16049137963761517
       },
       "test": {
-        "mae": 3.7353449815143502,
-        "rmse": 6.55949040676738,
+        "mae": 3.7487738953261696,
+        "rmse": 6.588411056755359,
         "n": 14470,
-        "r2": 0.1338498322490046
-      },
-      "parameters": {
-        "iterations": 500,
-        "depth": 5,
-        "learning_rate": 0.03,
-        "l2_leaf_reg": 5.0
+        "r2": 0.1261953207219022
       },
       "trials": [
         {
@@ -688,146 +691,494 @@
             "n": 7202,
             "r2": 0.15126895198093604
           }
+        },
+        {
+          "parameters": {
+            "iterations": 145,
+            "depth": 8,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "MVS"
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 8,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "MVS"
+          },
+          "validation": {
+            "mae": 3.5175615071588573,
+            "rmse": 4.843609577256017,
+            "n": 7202,
+            "r2": 0.15746049551867247
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 479,
+            "depth": 4,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 4,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "validation": {
+            "mae": 3.5167967089205727,
+            "rmse": 4.840476265751507,
+            "n": 7202,
+            "r2": 0.1585502137535737
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 111,
+            "depth": 4,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.2,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 4,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.2,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.533726404292386,
+            "rmse": 4.847391599457051,
+            "n": 7202,
+            "r2": 0.15614422627172564
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 156,
+            "depth": 5,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.25
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 5,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.25
+          },
+          "validation": {
+            "mae": 3.51283072508326,
+            "rmse": 4.834889721623462,
+            "n": 7202,
+            "r2": 0.16049137963761517
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 454,
+            "depth": 6,
+            "learning_rate": 0.02,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 6,
+            "learning_rate": 0.02,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.510510640372423,
+            "rmse": 4.844506761301417,
+            "n": 7202,
+            "r2": 0.15714833864556388
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 136,
+            "depth": 6,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 6,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.53087280632424,
+            "rmse": 4.8646310662767736,
+            "n": 7202,
+            "r2": 0.1501313048057249
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 134,
+            "depth": 6,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 6,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "validation": {
+            "mae": 3.506526148135089,
+            "rmse": 4.843822927441724,
+            "n": 7202,
+            "r2": 0.15738626991654536
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 253,
+            "depth": 7,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.9,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 7,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.9,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.501380880487722,
+            "rmse": 4.843643770818339,
+            "n": 7202,
+            "r2": 0.15744859962645175
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 275,
+            "depth": 8,
+            "learning_rate": 0.02,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.0
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 8,
+            "learning_rate": 0.02,
+            "l2_leaf_reg": 3.0,
+            "random_strength": 0.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.0
+          },
+          "validation": {
+            "mae": 3.514241996682639,
+            "rmse": 4.860078151028051,
+            "n": 7202,
+            "r2": 0.1517213819852946
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 92,
+            "depth": 8,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.25
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 8,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 10.0,
+            "random_strength": 0.5,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 0.25
+          },
+          "validation": {
+            "mae": 3.5286737886177493,
+            "rmse": 4.866642047215915,
+            "n": 7202,
+            "r2": 0.1494285082408353
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 120,
+            "depth": 8,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 8,
+            "learning_rate": 0.08,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.4936659616398913,
+            "rmse": 4.844792688156171,
+            "n": 7202,
+            "r2": 0.15704884408470898
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 254,
+            "depth": 9,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 9,
+            "learning_rate": 0.03,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 1.0,
+            "bootstrap_type": "Bernoulli",
+            "subsample": 0.8,
+            "rsm": 0.8
+          },
+          "validation": {
+            "mae": 3.510989490294222,
+            "rmse": 4.863330198428094,
+            "n": 7202,
+            "r2": 0.15058577669655682
+          }
+        },
+        {
+          "parameters": {
+            "iterations": 126,
+            "depth": 10,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "search_parameters": {
+            "iterations": 2000,
+            "depth": 10,
+            "learning_rate": 0.05,
+            "l2_leaf_reg": 30.0,
+            "random_strength": 2.0,
+            "bootstrap_type": "Bayesian",
+            "bagging_temperature": 1.0
+          },
+          "validation": {
+            "mae": 3.5206849153943502,
+            "rmse": 4.8683672005741965,
+            "n": 7202,
+            "r2": 0.14882537107514393
+          }
         }
       ],
       "by_location": {
         "Austin": {
-          "mae": 3.1411422623146676,
-          "rmse": 4.603746269998244,
+          "mae": 3.125865039757565,
+          "rmse": 4.601439907034081,
           "n": 670,
-          "r2": 0.08710510299182594
+          "r2": 0.08801954938559087
         },
         "Baytown": {
-          "mae": 2.939173186129616,
-          "rmse": 4.114473510942146,
+          "mae": 2.920986084503663,
+          "rmse": 4.145866544709561,
           "n": 579,
-          "r2": 0.09232726519329992
+          "r2": 0.07842351480699339
         },
         "College Station": {
-          "mae": 3.0014158917197884,
-          "rmse": 4.119064547025031,
+          "mae": 3.0695318858641873,
+          "rmse": 4.15977615196444,
           "n": 651,
-          "r2": 0.09810509401146705
+          "r2": 0.08018886981264195
         },
         "Corpus Christi": {
-          "mae": 4.812048076376835,
-          "rmse": 6.596158636068755,
+          "mae": 4.772479525945045,
+          "rmse": 6.60702853257333,
           "n": 443,
-          "r2": 0.15852147774970804
+          "r2": 0.1557458255842865
         },
         "Dallas": {
-          "mae": 3.301746952079235,
-          "rmse": 4.8874429171518585,
+          "mae": 3.2877038637553078,
+          "rmse": 4.8861498383485324,
           "n": 655,
-          "r2": 0.06315046583310047
+          "r2": 0.06364612789661439
         },
         "Deer Park": {
-          "mae": 3.0863231333725167,
-          "rmse": 4.230180302248625,
+          "mae": 3.0902189281442256,
+          "rmse": 4.244145824974042,
           "n": 711,
-          "r2": 0.09039514494959455
+          "r2": 0.08437928964669372
         },
         "Denton": {
-          "mae": 3.0117259551151547,
-          "rmse": 4.685009686073382,
+          "mae": 3.0684971802781287,
+          "rmse": 4.696894122459916,
           "n": 593,
-          "r2": 0.08043167587758249
+          "r2": 0.07576043155579493
         },
         "Edinburg": {
-          "mae": 4.673629553021772,
-          "rmse": 7.253504091291253,
+          "mae": 4.702315859500323,
+          "rmse": 7.387895536543571,
           "n": 674,
-          "r2": 0.11059120193132421
+          "r2": 0.07732831653564176
         },
         "El Paso": {
-          "mae": 6.273033110417918,
-          "rmse": 16.733075343913764,
+          "mae": 6.29009470931901,
+          "rmse": 16.75837700107275,
           "n": 549,
-          "r2": -0.022807983432679535
+          "r2": -0.02590344576624215
         },
         "Fort Worth": {
-          "mae": 3.3288096169309656,
-          "rmse": 4.647170641113613,
+          "mae": 3.3110324890082983,
+          "rmse": 4.627477041623429,
           "n": 634,
-          "r2": 0.06274190623007958
+          "r2": 0.07066882635956373
         },
         "Galveston": {
-          "mae": 2.9562431720249034,
-          "rmse": 3.875423376145506,
+          "mae": 3.0096935029310132,
+          "rmse": 3.9238052370431213,
           "n": 613,
-          "r2": 0.09555506527157642
+          "r2": 0.07283141791427605
         },
         "Houston": {
-          "mae": 3.166273692243907,
-          "rmse": 4.291264828722353,
+          "mae": 3.1813215736050737,
+          "rmse": 4.342962978421569,
           "n": 629,
-          "r2": -0.006143205702711763
+          "r2": -0.030531850426282814
         },
         "Leon Valley": {
-          "mae": 3.6353164211439375,
-          "rmse": 5.4319128890749,
+          "mae": 3.619493512597446,
+          "rmse": 5.436303186670329,
           "n": 668,
-          "r2": 0.11845852839044257
+          "r2": 0.11703295566046146
         },
         "Lubbock": {
-          "mae": 2.827438553956952,
-          "rmse": 5.056206236674514,
+          "mae": 2.918342975973255,
+          "rmse": 5.093026728061614,
           "n": 651,
-          "r2": -0.0007681274529274251
+          "r2": -0.01539686023676401
         },
         "Lytle": {
-          "mae": 4.063053809833849,
-          "rmse": 6.022441136496671,
+          "mae": 4.06843069573878,
+          "rmse": 6.060670153778139,
           "n": 648,
-          "r2": 0.19274927280949117
+          "r2": 0.18246827594210535
         },
         "Mission": {
-          "mae": 5.266358941918293,
-          "rmse": 8.31178595213289,
+          "mae": 5.2801502369469935,
+          "rmse": 8.393316190017254,
           "n": 718,
-          "r2": 0.09424166786937571
+          "r2": 0.076385367550586
         },
         "Odessa": {
-          "mae": 3.056913722738701,
-          "rmse": 5.966520911230392,
+          "mae": 3.0704109107379414,
+          "rmse": 5.928614092627512,
           "n": 577,
-          "r2": 0.0030207730023956714
+          "r2": 0.01564865421088213
         },
         "Port Arthur": {
-          "mae": 2.9023531740159156,
-          "rmse": 3.8258861496358745,
+          "mae": 2.904656591027851,
+          "rmse": 3.8398796270854407,
           "n": 683,
-          "r2": 0.1035094874533754
+          "r2": 0.09693952615583512
         },
         "San Antonio": {
-          "mae": 3.5499801061630447,
-          "rmse": 5.22037234267119,
+          "mae": 3.5674250651425377,
+          "rmse": 5.2437930564460515,
           "n": 663,
-          "r2": 0.14278629835941348
+          "r2": 0.1350774258004529
         },
         "South Padre Island": {
-          "mae": 8.865688087530172,
-          "rmse": 14.067932061070257,
+          "mae": 8.885462375910214,
+          "rmse": 14.145009344457371,
           "n": 581,
-          "r2": -0.09517278793457673
+          "r2": -0.10720642436031436
         },
         "Temple": {
-          "mae": 3.0126127064254806,
-          "rmse": 4.008112481467356,
+          "mae": 3.049551929881058,
+          "rmse": 4.016142445142693,
           "n": 648,
-          "r2": 0.0732142515043942
+          "r2": 0.06949703511376448
         },
         "Texarkana": {
-          "mae": 3.208622625071812,
-          "rmse": 4.381352286895935,
+          "mae": 3.1955377359445336,
+          "rmse": 4.369804217480811,
           "n": 643,
-          "r2": 0.11427364065386325
+          "r2": 0.11893656164874378
         },
         "West Orange": {
-          "mae": 2.6453121929427352,
-          "rmse": 3.5514834292355877,
+          "mae": 2.6307713861058626,
+          "rmse": 3.54798948695316,
           "n": 589,
-          "r2": 0.013755366494744514
+          "r2": 0.015694942938576872
         }
       }
     }
@@ -877,6 +1228,35 @@
     "west_mean_today"
   ],
   "location_count": 23,
-  "generated_at": "2026-11-25T04:20:07.808785+00:00",
-  "selection": "Lowest validation RMSE among 3 candidates per model; test rows are never used for parameter selection."
+  "generated_at": "2026-11-25T04:40:36.397260+00:00",
+  "selection": "Other models: 3 validation candidates each. CatBoost: 3 initial plus 13 additional early-stopped candidates. Selection uses validation RMSE only.",
+  "catboost_before_extended_search": {
+    "validation": {
+      "mae": 3.501509345191907,
+      "rmse": 4.835140851886029,
+      "n": 7202,
+      "r2": 0.16040416710219763
+    },
+    "test": {
+      "mae": 3.7353449815143502,
+      "rmse": 6.55949040676738,
+      "n": 14470,
+      "r2": 0.1338498322490046
+    },
+    "parameters": {
+      "iterations": 500,
+      "depth": 5,
+      "learning_rate": 0.03,
+      "l2_leaf_reg": 5.0
+    }
+  },
+  "catboost_extended_search": {
+    "version": 1,
+    "new_trials": 13,
+    "total_trials": 16,
+    "max_iterations": 2000,
+    "early_stopping_rounds": 75,
+    "selection_metric": "2023 validation RMSE",
+    "completed_at": "2026-11-25T04:40:36.397238+00:00"
+  }
 }
