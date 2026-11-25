@@ -42,3 +42,14 @@ Daily and weekly actual-vs-predicted charts use solid blue for Actual and dashed
 Predicted, with Both / Actual only / Predicted only buttons. The y-axis stays fixed while
 switching series. The weekly prediction band hides with the predicted series.
 
+
+## macOS: XGBoost / OpenMP setup
+If XGBoost reports that `libomp.dylib` could not be loaded, install the native runtime:
+
+    brew install libomp
+
+Then restart `python run.py`. The pip update notice is unrelated.
+Comparison training loads XGBoost only when needed; missing OpenMP no longer prevents
+AirCast's API and existing CatBoost forecasts from starting. Cached comparison results
+also remain readable without importing XGBoost. The comparison process prints the
+setup command when its native runtime is unavailable.
