@@ -11,14 +11,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression
-from xgboost import XGBRegressor
-
 from . import config
-from .features import build_features, load_clean, target
-from .training import make_model, periods, scores
 
 MODEL_IDS = ("linear", "randomForest", "xgboost", "catboost")
 VERSION = 1
@@ -41,12 +34,33 @@ def read_comparison(horizon: int, data_hash: str) -> dict:
             "models": [{"id": key, "validation": None, "test": None} for key in MODEL_IDS]}
 
 
+def xgboost_regressor():
+    """Import the native runtime only when evaluating, never while serving the API."""
+    try:
+        from xgboost import XGBRegressor
+    except Exception as exc:
+        raise RuntimeError(
+            "XGBoost could not load. On macOS run: brew install libomp. "
+            "Then restart python run.py. On other systems install the OpenMP "
+            "runtime required by XGBoost. AirCast can still serve forecasts."
+        ) from exc
+    return XGBRegressor
+
+
 def evaluate(horizons=None, log=print) -> None:
     horizons = list(horizons or range(1, config.HORIZONS + 1))
     digest = fingerprint()
     pending = [h for h in horizons if not read_comparison(h, digest)["available"]]
     if not pending:
         return
+    # Keep model training dependencies out of the API import path.
+    XGBRegressor = xgboost_regressor()
+    import pandas as pd
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.linear_model import LinearRegression
+    from .features import build_features, load_clean, target
+    from .training import make_model, periods, scores
+
     raw, _ = load_clean(config.DATA_CSV)
     frame, features, _ = build_features(raw, horizons=config.HORIZONS)
     frame = frame[frame[features].notna().all(axis=1)].copy()
