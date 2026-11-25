@@ -7,6 +7,7 @@ import { ACTUAL_COLOR, PREDICTED_COLOR, PredictionControls, type PredictionView 
 import { ColumnBars, LineChart, Scatter, type Series } from "./charts";
 import type { EvaluationSection } from "./EvaluationToolbar";
 import { ModelComparison } from "./ModelComparison";
+import type { ComparisonDisplay } from "./ModelComparisonBars";
 import { MONTH_NAMES } from "../format";
 import type { WeeklyMetrics, WeeklyPrediction } from "../types";
 
@@ -99,7 +100,10 @@ function Aggregation({ m }: { m: WeeklyMetrics }) {
   );
 }
 
-export function WeeklyModel({ section }: { section: EvaluationSection }) {
+export function WeeklyModel({ section, comparisonDisplay, onComparisonDisplayChange }: {
+  section: EvaluationSection; comparisonDisplay: ComparisonDisplay;
+  onComparisonDisplayChange: (display: ComparisonDisplay) => void;
+}) {
   const { locId, loc, setLocId } = useLocation2();
   const m = useApi(() => api.weeklyMetrics(locId), [locId]);
   const p = useApi(() => api.weeklyPredictions(locId), [locId]);
@@ -118,7 +122,7 @@ export function WeeklyModel({ section }: { section: EvaluationSection }) {
             </>}
             {section === "comparison" && <>
               <div className="row">
-              <ModelComparison aggregation="weekly" current={{ validation: d.overall.validation.catboost, test: d.overall.test.catboost }} />
+              <ModelComparison aggregation="weekly" current={{ validation: d.overall.validation.catboost, test: d.overall.test.catboost }} display={comparisonDisplay} onDisplayChange={onComparisonDisplayChange} />
               <Card title="Chronological data split" id="wvs-h" hint="Split by date, never shuffled" flex="2 1 340px">
                 <div style={{ display: "flex", height: 22, borderRadius: 6, overflow: "hidden", gap: 2 }}>
                   <div style={{ width: `${(split.trainRows / tot) * 100}%`, background: "#0E6B63" }} /><div style={{ width: `${(split.valRows / tot) * 100}%`, background: "#5B8DB8" }} /><div style={{ width: `${(split.testRows / tot) * 100}%`, background: "#9A6FB0" }} />
