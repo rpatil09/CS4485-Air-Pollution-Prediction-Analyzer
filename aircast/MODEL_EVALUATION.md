@@ -1,5 +1,7 @@
 # AirCast measured model evaluation
 
+**Initial three-candidate comparison.** The broader 16-candidate CatBoost search has completed; see [its measured RMSE summary and sync status](CATBOOST_TUNING_RESULTS.md). The full new JSONs could not be retrieved after the local workspace disconnected, so the detailed metrics below remain the initial results.
+
 All results below were measured from the bundled EPA/NOAA dataset, not estimated. Forecasting continues to use the existing CatBoost artifacts. Tuned estimators are evaluation candidates.
 
 Dataset: `backend/data/combined_epa_noaa_2015_2025_clean.csv`. SHA-256: `94b6b351c6ee29c8385b61fa5ede515f40fa5f7f0c4272b85722ab9b5ac0bf6a`. Git blob: `a4289c820036efa0f6cfc006607b44c7a02aac20`. All 23 locations.

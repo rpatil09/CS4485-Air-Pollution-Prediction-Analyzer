@@ -39,7 +39,7 @@ export function ModelComparison({ horizon = 1, aggregation = "daily", current }:
     <div className="tablewrap"><table aria-labelledby="cmp-h" style={{ minWidth: 700 }}>
       <thead><tr><th>Model</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th><th>RMSE vs linear</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.id} className={row.active ? "hl" : undefined}>
-        <td style={{ fontWeight: row.active ? 600 : 500 }}>{row.label}<div style={{ fontSize: 13, color: "var(--teal-d)" }}>{row.active ? "the forecasting model" : row.id === "linear" ? "trained linear baseline" : row.test ? "validation-selected parameters" : "evaluation pending"}</div></td>
+        <td style={{ fontWeight: row.active ? 600 : 500 }}>{row.label}<div style={{ fontSize: 13, color: "var(--teal-d)" }}>{row.active ? "the forecasting model" : row.id === "linear" ? "trained linear baseline" : row.test ? `${row.trials?.length ?? 3} validation candidates` : "evaluation pending"}</div></td>
         <td className="m">{fmt(row.validation?.rmse, 2)}</td><td className="m">{fmt(row.test?.mae, 2)}</td><td className="m">{fmt(row.test?.rmse, 2)}</td><td className="m">{fmt(row.test?.r2, 2)}</td>
         <td className="m">{row.id === "linear" ? "baseline" : baseline && row.test ? `${fmt(100 * (baseline - row.test.rmse) / baseline)}%` : "—"}</td>
       </tr>)}</tbody>
