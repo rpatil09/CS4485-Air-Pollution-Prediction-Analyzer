@@ -87,3 +87,6 @@ Regenerate the results report after a completed broader search with
 See [the broader CatBoost tuning results](CATBOOST_TUNING_RESULTS.md) for measured before/after RMSE and the detailed-file sync status. The completed run's full comparison JSONs, validation trials, per-city scores and CSV are bundled in the repository. Cached results load without rerunning the search.
 
 From `backend`, regenerate the report after the broader search completes with `python -m scripts.report_comparison`.
+
+## Model comparison display
+Switch between **Table** and **Bar chart** in Model Comparison. The chart uses a distinct color for Linear Regression, Random Forest, XGBoost, and the current CatBoost forecaster. Choose test RMSE, test MAE, validation RMSE, or test R². Display and metric selections persist while changing forecast horizon or switching daily/weekly targets. Error bars start at zero; R² supports negative values. Missing scores are labeled rather than drawn as zero.
