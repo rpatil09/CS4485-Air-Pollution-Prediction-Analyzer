@@ -1,4 +1,3 @@
-"""Validation-only model selection; test scores use identical untouched rows."""
 from __future__ import annotations
 import hashlib
 import json
@@ -102,7 +101,6 @@ def evaluate(horizons=None, log=print, include_weekly=True):
             iterations = int(meta.get("iterations_by_horizon", {}).get(str(h), config.CATBOOST_PARAMS["iterations"]))
         if min(len(train), len(val), len(test)) == 0:
             raise ValueError("Comparison requires nonempty training, validation and test periods.")
-        # Small, explicit search budgets. All selection uses validation RMSE only.
         candidates = {
             "linear": [{"method": "OLS"}, {"method": "Ridge", "alpha": 1.0}, {"method": "Ridge", "alpha": 100.0}],
             "randomForest": [
@@ -121,7 +119,6 @@ def evaluate(horizons=None, log=print, include_weekly=True):
 
         def create(key, params):
             if key == "linear":
-                # Scaling is fitted inside the pipeline using training rows only.
                 return make_pipeline(StandardScaler(), LinearRegression() if params["method"] == "OLS" else Ridge(alpha=params["alpha"]))
             if key == "randomForest":
                 return RandomForestRegressor(**params, n_jobs=4, random_state=42)

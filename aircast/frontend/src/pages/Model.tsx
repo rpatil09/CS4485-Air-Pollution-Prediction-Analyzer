@@ -33,7 +33,7 @@ const LINES = [
   { key: "climatology", label: "Usual level for the month", color: "#5B8DB8", width: 2, dashed: true },
 ] as const;
 
-/** How the average miss grows with days ahead, against the two simple baselines. */
+// Compare average forecast error across the days with the 2 baselines
 function ErrorByDays({ rows, h, setH, scope }: { rows: HorizonScores[]; h: number; setH: (h: number) => void; scope: string }) {
   if (!rows.length) return null;
   const sel = rows.find((r) => r.horizon === h) ?? rows[0];
@@ -76,7 +76,7 @@ function ErrorByDays({ rows, h, setH, scope }: { rows: HorizonScores[]; h: numbe
 
 const DAY = 86_400_000;
 
-/** Split a daily series wherever a day is missing, so gaps show as breaks instead of straight lines. */
+// Breaks the graph line when the daily data is missing
 function segments(pts: PredictionPoint[], key: "actual" | "predicted") {
   const out: Pt[][] = [];
   let prev = -Infinity;

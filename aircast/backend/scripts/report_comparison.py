@@ -1,4 +1,3 @@
-"""Rebuild the metrics report and CSV from completed, validation-selected results."""
 import csv
 import importlib.metadata
 import json

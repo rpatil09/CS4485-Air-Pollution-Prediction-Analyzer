@@ -1,9 +1,3 @@
-"""Build a SYNTHETIC combined CSV with the same columns as the real one, so the API can be tried and tested
-before the real file is in place. Dallas rows come from merged_multiyear.csv if given; other cities are noisy
-copies. Nothing here is real data for those cities.
-
-Usage: python -m scripts.make_demo_data [merged_multiyear.csv] [out.csv]
-"""
 import sys
 from pathlib import Path
 
@@ -31,7 +25,7 @@ for i, city in enumerate(["Dallas", "El Paso", "Odessa", "Lubbock", "Houston", "
     if i:
         f["pm25"] = (f["pm25"].shift(i).bfill() * rng.uniform(0.8, 1.2) + rng.normal(0, 1.2, len(f))).clip(lower=0.5)
         f["tmax_c"] += rng.normal(0, 1.5, len(f))
-        f = f.sample(frac=0.93, random_state=i).sort_values("date")       # some missing days
+        f = f.sample(frac=0.93, random_state=i).sort_values("date")
     f["wsf2_ms"] = f["awnd_ms"] * 1.9 + rng.normal(0, 0.5, len(f))
     f["smoke_level"] = rng.choice([0, 0, 0, 0, 1, 2], len(f))
     f["fog"] = rng.choice([0, 1], len(f), p=[0.92, 0.08])

@@ -1,4 +1,3 @@
-"""AirCast API.  Run from the backend folder:  uvicorn app.main:app --reload   (docs at /docs)"""
 from __future__ import annotations
 
 import logging
