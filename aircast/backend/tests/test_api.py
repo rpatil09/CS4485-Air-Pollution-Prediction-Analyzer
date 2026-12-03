@@ -1,4 +1,3 @@
-"""End-to-end test on SYNTHETIC data: train, load, and hit every endpoint."""
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +15,6 @@ def client(tmp_path_factory):
     csv, art = tmp / "demo.csv", tmp / "artifacts"
     subprocess.run([sys.executable, "-m", "scripts.make_demo_data", "/mnt/user-data/outputs/merged_multiyear.csv", str(csv)],
                    cwd=ROOT, check=True, capture_output=True)
-    # make the last Odessa day have missing weather, to exercise the error state
     df = pd.read_csv(csv, parse_dates=["date"])
     i = df[df["city"] == "Odessa"].index[-1]
     df.loc[i, "tmax_c"] = None
@@ -25,7 +23,7 @@ def client(tmp_path_factory):
     from app import config
     from app.store import store
     from app.training import train
-    config.CATBOOST_PARAMS["iterations"] = 60          # fast for tests
+    config.CATBOOST_PARAMS["iterations"] = 60
     config.MAX_ITERATIONS = 60
     train(csv, art, log=lambda *_: None)
     store.load(csv, art)
@@ -68,8 +66,8 @@ def test_targets_use_exact_dates():
                        "pm25": [1.0, 2.0, 4.0], "tmax_c": 1.0, "tmin_c": 0.0, "prcp_mm": 0.0, "awnd_ms": 1.0,
                        "wsf2_ms": 2.0, "smoke_level": 0, "fog": 0})
     f, _, _ = build_features(df, horizons=3)
-    assert f["pm25_h1"].iloc[0] == 2.0 and pd.isna(f["pm25_h1"].iloc[1])      # Jan 3 is missing
-    assert pd.isna(f["pm25_h2"].iloc[0]) and f["pm25_h3"].iloc[0] == 4.0       # Jan 1 + 3 days = Jan 4
+    assert f["pm25_h1"].iloc[0] == 2.0 and pd.isna(f["pm25_h1"].iloc[1])
+    assert pd.isna(f["pm25_h2"].iloc[0]) and f["pm25_h3"].iloc[0] == 4.0
 
 
 def test_forecast_states(client):

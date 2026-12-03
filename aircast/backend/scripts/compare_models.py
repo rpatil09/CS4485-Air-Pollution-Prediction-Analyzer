@@ -1,4 +1,3 @@
-"""Run from backend: python -m scripts.compare_models [--horizon 1]."""
 import argparse
 import sys
 from app import config

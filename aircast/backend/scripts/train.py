@@ -1,4 +1,3 @@
-"""Usage:  python -m scripts.train [path/to/combined_epa_noaa_2015_2025_clean.csv]   (run from the backend folder)"""
 import sys
 from pathlib import Path
 

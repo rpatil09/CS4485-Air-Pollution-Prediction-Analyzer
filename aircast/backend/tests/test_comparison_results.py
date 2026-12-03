@@ -1,4 +1,3 @@
-"""Guard parameter selection and partial/cached comparison results."""
 import json
 from unittest.mock import patch
 from app import comparison, config
