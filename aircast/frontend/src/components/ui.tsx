@@ -31,7 +31,7 @@ export function Card({ title, hint, how, chip, children, flex, id }: { title?: s
   );
 }
 
-/** A closed-by-default section: a one-line header the reader can open to see the detail underneath. */
+// Expandable section that is collapsed by default.
 export function Fold({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -49,7 +49,7 @@ export const TitleBlock = ({ title, sub, right }: { title: string; sub: ReactNod
   <div className="titleblock"><div><h1>{title}</h1><p className="sub">{sub}</p></div>{right}</div>
 );
 
-/** Dropdown for how many days ahead (1 = next day). */
+// Dropdown to select how many days ahead to predict
 export function HorizonSelect({ value, onChange, max = 7, id = "horizon", label = "Days ahead" }: { value: number; onChange: (h: number) => void; max?: number; id?: string; label?: string }) {
   return (
     <div className="field" style={{ flex: "1 1 180px" }}>
@@ -109,7 +109,7 @@ export const LoadingPanel = ({ label = "Loading…" }: { label?: string }) => (
   </div>
 );
 
-/** Renders loading, error, or the data. */
+// Show loading, error message, or the actual data requested
 export function Async<T>({ state, children, label }: { state: AsyncState<T>; children: (d: T) => ReactNode; label?: string }) {
   if (state.error) return <ErrorPanel error={state.error} />;
   if (!state.data) return <LoadingPanel label={label} />;

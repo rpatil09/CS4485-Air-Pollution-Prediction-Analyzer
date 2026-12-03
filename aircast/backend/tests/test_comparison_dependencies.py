@@ -1,4 +1,3 @@
-"""Regression: an unavailable native XGBoost runtime must not prevent API imports."""
 import json
 import subprocess
 import sys

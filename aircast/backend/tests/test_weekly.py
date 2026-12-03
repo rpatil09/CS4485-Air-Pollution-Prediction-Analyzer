@@ -1,4 +1,3 @@
-"""Weekly aggregation and predictions. Synthetic data only."""
 import numpy as np
 import pandas as pd
 
@@ -14,11 +13,11 @@ def _days(city, start, n, **over):
 
 
 def test_outlier_day_does_not_move_weekly_median_or_wind():
-    d = _days("A", "2024-01-01", 7)                    # Monday to Sunday
+    d = _days("A", "2024-01-01", 7)
     d.loc[2, ["pm25", "awnd_ms", "prcp_mm"]] = [200.0, 40.0, 300.0]
     w = weekly_table(d).iloc[0]
-    assert w["pm25_med"] == 8.0 and w["awnd_med"] == 4.0          # a plain mean would be 35.4 and 9.1
-    assert w["prcp_total"] == PRCP_DAY_CAP and w["rain_days"] == 1  # a storm day is capped, not 300 mm
+    assert w["pm25_med"] == 8.0 and w["awnd_med"] == 4.0
+    assert w["prcp_total"] == PRCP_DAY_CAP and w["rain_days"] == 1
 
 
 def test_weeks_with_too_few_days_dropped():
@@ -28,11 +27,11 @@ def test_weeks_with_too_few_days_dropped():
 
 def test_target_is_exactly_next_calendar_week():
     d = pd.concat([_days("A", "2024-01-01", 7, pm25=1.0), _days("A", "2024-01-08", 7, pm25=2.0),
-                   _days("A", "2024-01-22", 7, pm25=4.0)])           # Jan 15 week is missing
+                   _days("A", "2024-01-22", 7, pm25=4.0)])
     f, feats, _ = build_weekly_features(d)
     f = f[f["city"] == "A"].set_index("week")
     assert f.loc["2024-01-01", "target"] == 2.0
-    assert pd.isna(f.loc["2024-01-08", "target"])                    # next week missing: no target, not week-after
+    assert pd.isna(f.loc["2024-01-08", "target"])
     assert "target" not in feats
 
 

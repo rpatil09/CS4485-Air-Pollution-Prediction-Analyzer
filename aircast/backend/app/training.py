@@ -1,16 +1,3 @@
-"""Train one CatBoost model per forecast horizon (1..HORIZONS days ahead) and write everything the API serves.
-
-Every horizon is a "direct" model: it reads the same inputs (today's data only) and predicts the PM2.5 measured
-h calendar days later. No model uses another model's output, so errors do not compound and no future weather is needed.
-
-Per horizon, following baseline_catboost.py:
-  * fit on the training years, score the 2023 validation year
-      - day 1 keeps the tuned 418 iterations, days 2+ choose their iteration count by early stopping on 2023
-  * learn the forecast range from the validation misses (see fit_interval)
-  * refit on train + validation with the same settings, then score the test period (2024 onward) once
-Rows are assigned to a period by both ends: a training row's target day must fall before validation starts,
-and a validation row's target before test starts, so no test-period value is ever used as a training target.
-"""
 from __future__ import annotations
 
 import json
@@ -41,11 +28,6 @@ def make_model(**overrides) -> CatBoostRegressor:
 
 
 def fit_interval(pred, actual, level: float = config.INTERVAL_LEVEL) -> dict:
-    """Forecast range from validation misses, split into low / middle / high predicted levels.
-
-    Misses grow with the pollution level, so one fixed +/- band would be too wide on clean days and too narrow
-    on dirty ones. For each third of the predicted values, keep the 10th and 90th percentile of (actual - predicted).
-    """
     pred, resid = np.asarray(pred), np.asarray(actual) - np.asarray(pred)
     edges = np.quantile(pred, [1 / 3, 2 / 3])
     b = np.searchsorted(edges, pred, side="right")
@@ -87,7 +69,7 @@ def train(data_csv=None, out_dir=None, log=print) -> dict:
     df, features, city_columns = build_features(raw, horizons=config.HORIZONS)
     base = df[df[features].notna().all(axis=1)].copy()
 
-    # "Usual level" baseline: the training-years average for that city and calendar month of the target day
+   #Average PM2.5 by city and month using training data
     day1_train = periods(base[base[target(1)].notna()], 1)[0]
     clim = day1_train.groupby(["city", day1_train["date"].dt.month])["pm25"].mean()
     clim_default = float(day1_train["pm25"].mean())
@@ -116,7 +98,7 @@ def train(data_csv=None, out_dir=None, log=print) -> dict:
         interval = fit_interval(val_pred, val_m[y_col])
         val_scores = {"catboost": scores(val_m[y_col], val_pred), **baseline_scores(val_m, val_m[y_col])}
 
-        # Settings are now fixed: refit on train + validation, then the single test run
+        #Retrain using training and validation data, then test once
         model = make_model(iterations=iterations)
         model.fit(pd.concat([train_m[features], val_m[features]]), pd.concat([train_m[y_col], val_m[y_col]]))
         test_pred = model.predict(test_m[features])
@@ -151,7 +133,7 @@ def train(data_csv=None, out_dir=None, log=print) -> dict:
         model.save_model(str(out_dir / f"model_h{h}.cbm"))
 
     pd.concat(pred_frames).to_csv(out_dir / "test_predictions.csv", index=False)
-    old = out_dir / "model.cbm"            # single next-day model from before multi-day forecasts
+    old = out_dir / "model.cbm"
     if old.exists():
         old.unlink()
 
@@ -171,7 +153,7 @@ def train(data_csv=None, out_dir=None, log=print) -> dict:
         "split_by_horizon": split_by_h,
         "load_info": load_info,
     }
-    # Top-level validation/test stay the day-1 scores, so older readers of metrics.json keep working
+
     metrics = {"validation": by_horizon["1"]["validation"], "test": by_horizon["1"]["test"], "by_horizon": by_horizon}
     for name, obj in (("meta", meta), ("metrics", metrics), ("feature_importance", importance)):
         (out_dir / f"{name}.json").write_text(json.dumps(obj, indent=2))

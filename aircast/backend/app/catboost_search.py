@@ -1,7 +1,3 @@
-"""Broader CatBoost search selected exclusively on validation RMSE.
-
-Existing forecast artifacts are not replaced. Only the comparison row is updated.
-"""
 from __future__ import annotations
 import json
 from datetime import datetime, timezone
@@ -96,7 +92,6 @@ def run(tasks, log=print):
             log(f"VALIDATION {aggregation} {h} trial {i+1}: RMSE={trial['validation']['rmse']:.5f}, trees={model.tree_count_}", flush=True)
         all_trials = old["trials"] + search["trials"]
         winner = select_trial(all_trials)
-        # Refit only the validation winner on training + validation; never pick by test results.
         model = make_model(**winner["parameters"], thread_count=4)
         fit = pd.concat([train, val])
         model.fit(fit[features], fit[y_col])

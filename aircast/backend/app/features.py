@@ -1,10 +1,3 @@
-"""Feature engineering, ported from baseline_catboost.py.
-
-The same function builds features for training and for live forecasts, so the two can never drift apart.
-Differences from the baseline script (none change the model inputs):
-  * exact duplicate (city, date) rows are dropped and counted instead of silently kept
-  * the latest day of each city is kept as a "forecast row" even though its target is unknown
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -21,7 +14,7 @@ NON_CITY_FEATURES = (
     + ["tx_mean_others", "tx_max_today", "west_mean_today"]
 )
 
-# Friendly names for the UI. pm25_lag1 is today's PM2.5 (the value the next-day target is shifted from).
+# UI labels. pm25_lag1 is today's PM2.5 value.
 FEATURE_LABELS = {
     "pm25_lag1": "Current-day PM2.5",
     "pm25_yesterday": "PM2.5 yesterday",
@@ -62,7 +55,6 @@ def load_clean(path) -> tuple[pd.DataFrame, dict]:
 
 
 def _rolling_mean(df: pd.DataFrame, window: str) -> np.ndarray:
-    # df is sorted by (city, date), so the grouped result lines up row for row
     out = df.set_index("date").groupby("city")["pm25"].rolling(window, min_periods=1).mean()
     return out.to_numpy()
 
@@ -120,7 +112,6 @@ def build_features(df: pd.DataFrame, city_columns: list[str] | None = None, hori
     df = df.join(west, on="date")
     df["west_mean_today"] = df["west_mean_today"].fillna(df["pm25"])
 
-    # exact feature order of the baseline script: base, history, wind/season/smoke/fog, cities, regional
     features = (["pm25_lag1", "tmax_c", "tmin_c", "prcp_mm", "awnd_ms"]
                 + ["pm25_yesterday", "pm25_avg3", "pm25_avg7"]
                 + ["wsf2_ms", "season_sin", "season_cos", "smoke_level", "fog"]

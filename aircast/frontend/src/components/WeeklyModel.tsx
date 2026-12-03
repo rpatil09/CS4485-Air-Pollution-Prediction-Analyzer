@@ -43,7 +43,7 @@ function WeeklyActualVsPredicted({ pts, city }: { pts: WeeklyPrediction[]; city:
   const domain: [number, number] = [Date.UTC(y, 0, 1), Date.UTC(y, 11, 31)];
   const mae = shown.length ? shown.reduce((s, q) => s + Math.abs(q.predicted - q.actual), 0) / shown.length : null;
 
-  // break the line where a week is missing, so gaps show as gaps
+
   const segs = (key: "actual" | "predicted") => {
     const out: { x: number; y: number }[][] = [];
     let prev = -Infinity;

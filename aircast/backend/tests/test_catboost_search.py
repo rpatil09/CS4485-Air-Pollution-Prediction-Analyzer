@@ -1,4 +1,3 @@
-"""The broader search keeps bootstrap parameters valid and selects on validation."""
 import math
 from app.catboost_search import candidates, MAX_ITERATIONS, PATIENCE
 from app.comparison import select_trial

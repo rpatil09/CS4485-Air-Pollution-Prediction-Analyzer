@@ -1,21 +1,3 @@
-"""Weekly PM2.5 predictions (additive: the daily models, features and artifacts are not touched).
-
-Daily rows are rolled up to one row per city and calendar week (Monday to Sunday). Daily PM2.5, rain, wind and smoke
-are right-skewed (a few wildfire or storm days sit far above the rest), so a plain weekly mean would let one bad day
-drag the whole week. Each metric therefore uses an aggregate that resists outliers:
-
-  pm25_med / pm25_p90   weekly median (the target) and 90th percentile (keeps real spikes visible without driving the target)
-  awnd_med, wsf2_med    median wind and median 2-minute gust
-  tmax_med, tmin_med    median temperatures
-  rain_days, prcp_total rainy days (>= 1 mm) and rain total with each day capped at PRCP_DAY_CAP
-  smoke_days, fog_days  number of days with smoke / fog
-  pm25_prev_med, pm25_med4   last week's median and the mean of the last 4 weekly medians
-
-The target is next week's median PM2.5 for the same city. Model: the same CatBoost settings as the daily model
-(config.CATBOOST_PARAMS, unchanged). Same chronological split and same procedure as training.py: fit on the training
-years, learn the forecast range on the validation year, refit on train + validation, then score the test period once.
-Predictions are made on the held-out test weeks only.
-"""
 from __future__ import annotations
 
 import json
@@ -30,8 +12,8 @@ from . import config
 from .features import WEST_CITIES, load_clean
 from .training import SEASONS, apply_interval, fit_interval, make_model, scores
 
-MIN_DAYS = 4            # a week needs at least this many daily rows to count
-PRCP_DAY_CAP = 50.0     # mm; one extreme storm day should not define a week's rain total
+MIN_DAYS = 4
+PRCP_DAY_CAP = 50.0
 RAIN_DAY_MM = 1.0
 WEEK_COLS = {"pm25_med": "Weekly median PM2.5", "pm25_p90": "Weekly 90th percentile PM2.5"}
 
@@ -85,7 +67,6 @@ def weekly_table(raw: pd.DataFrame) -> pd.DataFrame:
 def build_weekly_features(raw: pd.DataFrame, city_columns: list[str] | None = None):
     """Return (frame, feature_list, city_columns). `target` is next calendar week's median PM2.5 (NaN when unknown)."""
     w = weekly_table(raw)
-    # put every city on the full weekly calendar so shifts always mean exactly one calendar week
     weeks = pd.date_range(w["week"].min(), w["week"].max(), freq="7D")
     parts = []
     for city, g in w.groupby("city"):
@@ -99,7 +80,7 @@ def build_weekly_features(raw: pd.DataFrame, city_columns: list[str] | None = No
     df = pd.concat(parts, ignore_index=True)
     df["pm25_prev_med"] = df["pm25_prev_med"].fillna(df["pm25_med"])
 
-    # regional context: median of the other cities that week, and of the West Texas cities
+   #Weekly median for other cities and West Texas cities
     piv = df.pivot(index="week", columns="city", values="pm25_med")
     others = {}
     for c in piv.columns:
@@ -110,7 +91,7 @@ def build_weekly_features(raw: pd.DataFrame, city_columns: list[str] | None = No
     df["tx_med_others"] = df["tx_med_others"].fillna(df["pm25_med"])
     df["west_med"] = df["west_med"].fillna(df["pm25_med"])
 
-    doy = (df["week"] + pd.Timedelta(days=3)).dt.dayofyear          # mid-week day of year
+    doy = (df["week"] + pd.Timedelta(days=3)).dt.dayofyear
     df["season_sin"] = np.sin(2 * np.pi * doy / 365.25)
     df["season_cos"] = np.cos(2 * np.pi * doy / 365.25)
 
@@ -128,7 +109,7 @@ def weekly_periods(m: pd.DataFrame):
     """Train / validation / test rows. A row is the week starting `week`; its target week ends 13 days later.
     Both ends are checked so no validation or test value is ever a training target (same rule as training.py)."""
     train_end, val_end = pd.Timestamp(config.TRAIN_END), pd.Timestamp(config.VAL_END)
-    target_end = m["week"] + pd.Timedelta(days=14)               # exclusive end of the target week
+    target_end = m["week"] + pd.Timedelta(days=14)
     return (m[target_end <= train_end],
             m[(m["week"] >= train_end) & (target_end <= val_end)],
             m[m["week"] >= val_end])
@@ -162,7 +143,7 @@ def train_weekly(data_csv=None, out_dir=None, log=print) -> dict:
     if min(len(train_m), len(val_m), len(test_m)) == 0:
         raise ValueError("Train, validation and test periods must each contain weeks. Check the split dates.")
 
-    # "usual level" baseline: training-years median for that city and calendar month of the target week
+  #Baseline median by city and month using training data
     clim = train_m.groupby(["city", train_m["target_week"].dt.month])["target"].median()
     clim_default = float(train_m["target"].median())
     for part in (train_m, val_m, test_m):
@@ -174,7 +155,7 @@ def train_weekly(data_csv=None, out_dir=None, log=print) -> dict:
                 "climatology": scores(frame["target"], frame["clim"]),
                 "blend": scores(frame["target"], frame["blend"])}
 
-    # same CatBoost settings as the daily model, no changes
+    #Same CatBoost settings as the daily model, no changes
     model = make_model()
     model.fit(train_m[features], train_m["target"])
     val_pred = model.predict(val_m[features])

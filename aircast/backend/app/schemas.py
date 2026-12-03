@@ -1,4 +1,3 @@
-"""Response shapes. They mirror the frontend data layer (aircast-data.js), in camelCase."""
 from __future__ import annotations
 
 from typing import Optional
@@ -31,7 +30,7 @@ class Location(Api):
     usable_obs: int
     avg_pm25: float
     coverage_pct: float
-    mae: Optional[float] = None          # test-period MAE; null until the model has been scored
+    mae: Optional[float] = None          # Test MAE, empty until the model is evaluated
     epa_site_id: Optional[str] = None
     noaa_id: Optional[str] = None
     first_date: str
@@ -75,10 +74,10 @@ class LatestObservation(Api):
 
 
 class ForecastDay(Api):
-    horizon: int                         # days after the last observation
+    horizon: int
     date: str
     value: float
-    low: float                           # forecast range: 80% of validation-year misses fell inside it
+    low: float
     high: float
     aqi: int
     category: str
@@ -87,21 +86,21 @@ class ForecastDay(Api):
 class WeeklyOutlook(Api):
     start: str
     end: str
-    value: float                         # average of the daily forecasts
+    value: float
     aqi: int
     category: str
 
 
 class Forecast(Api):
     location: str
-    value: float                         # day 1 (tomorrow), kept at the top level for simple clients
+    value: float
     aqi: int
     category: str
     prediction_date: str
     last_observation: str
     model: str
     trained_at: Optional[str] = None
-    interval: Optional[dict] = None      # day-1 range: {low, high, level}
+    interval: Optional[dict] = None
     days: list[ForecastDay] = []
     weekly: Optional[WeeklyOutlook] = None
     latest: LatestObservation
@@ -133,14 +132,14 @@ class PredictionPoint(Api):
 
 
 class WeeklyPredictionPoint(Api):
-    week_start: str                      # Monday of the week the model read
-    target_week_start: str               # the week being predicted (Monday)
-    target_week_end: str                 # and its Sunday
-    actual: float                        # that week's actual median PM2.5
+    week_start: str
+    target_week_start: str
+    target_week_end: str
+    actual: float
     predicted: float
     low: float
     high: float
-    persistence: float                   # same-as-this-week baseline
+    persistence: float
 
 
 class DataQuality(Api):

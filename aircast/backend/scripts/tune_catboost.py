@@ -1,4 +1,3 @@
-"""Run a broader, resumable validation-only CatBoost parameter search."""
 import argparse
 from app import config
 from app.catboost_search import run

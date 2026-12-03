@@ -1,6 +1,4 @@
-"""In-memory store: loads the data CSV and trained artifacts once at startup and answers every query."""
 from __future__ import annotations
-
 import json
 import logging
 from pathlib import Path
@@ -36,13 +34,13 @@ class Store:
         self.metrics: dict = {}
         self.importance: list[dict] = []
         self.preds: pd.DataFrame | None = None
-        self.weekly_preds: pd.DataFrame | None = None     # weekly test predictions (optional, from scripts.train_weekly)
+        self.weekly_preds: pd.DataFrame | None = None     # weekly test predictions
         self.weekly: dict = {}
         self.stations: dict = {}
         self.load_info: dict = {}
         self.city_by_slug: dict[str, str] = {}
 
-    # ---------- loading ----------
+    #Loads data
     def load(self, data_csv: Path | None = None, artifact_dir: Path | None = None):
         data_csv = data_csv or config.DATA_CSV
         art = artifact_dir or config.ARTIFACT_DIR
@@ -71,13 +69,13 @@ class Store:
             log.warning("No trained model in %s. History endpoints work; forecast and metrics return model_not_trained.", art)
             self.feat, self.features, _ = build_features(self.df)
 
-        # Weekly predictions are optional: the daily API works without them
+        # Daily forecasts work without weekly predictions
         self.weekly_preds, self.weekly = None, {}
         if (art / "weekly_test_predictions.csv").exists() and (art / "weekly_metrics.json").exists():
             self.weekly_preds = pd.read_csv(art / "weekly_test_predictions.csv", parse_dates=["week", "target_week"])
             self.weekly = json.loads((art / "weekly_metrics.json").read_text())
 
-        # Station info straight from the CSV when it has the columns; stations.json can add or override fields
+        # Load station info from the CSV and update it from stations.json
         self.stations = {}
         if {"epa_site", "noaa_station_id"} <= set(self.df.columns):
             for c, g in self.df.groupby("city"):
@@ -92,7 +90,7 @@ class Store:
                 self.stations.setdefault(k, {}).update(v)
         return self
 
-    # ---------- helpers ----------
+    #Helper Functions
     def city(self, loc_id: str) -> str:
         c = self.city_by_slug.get(loc_id.lower())
         if c is None:
@@ -124,7 +122,7 @@ class Store:
     def feature_importance(self, horizon: int = 1) -> list[dict]:
         return self.importance[str(self._horizon(horizon))]
 
-    # ---------- queries ----------
+    #Quereis
     def meta_info(self) -> dict:
         a, b = self.period
         return dict(period_start=str(a.date()), period_end=str(b.date()), period_days=self.period_days,
@@ -173,7 +171,7 @@ class Store:
             raise AircastError(422, "forecast_unavailable", f"Inputs missing for {last['date'].date()}, so no forecast can be made.")
         x = last[self.features].to_frame().T.astype(float)
         days = []
-        for h in self.horizons:       # every model reads the same day's data and jumps straight to its own day
+        for h in self.horizons:
             v = max(float(self.models[h].predict(x)[0]), 0.0)
             iv = self.metrics["by_horizon"][str(h)]["interval"]
             lo, hi = apply_interval([v], iv)
@@ -336,7 +334,6 @@ class Store:
             out["scope"] = c
             if every.empty:
                 raise AircastError(404, "no_data", f"No test-period predictions for {c}.")
-        # How the error grows with days ahead, for this scope (one location, or all of them)
         for k in self.horizons:
             g = every[every["horizon"] == k]
             if len(g):
