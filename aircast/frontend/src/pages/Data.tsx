@@ -27,7 +27,7 @@ export function Data() {
       </div>
       <div className="row">
         <Block title="Known limits" items={["The model beats the baseline, but misses on the highest-pollution days", "From about day 4 on, forecasts are close to the usual level for the month", "One monitor represents each city", "Importance charts show what the model used, not what causes pollution", "Some cities have long gaps in their records, so fewer days are usable"]} />
-        <Block title="Project" items={["Course project, UT Dallas, Fall 2026", "Instructor: Prof. Muhammad Ikram", "Team members: add names here", "This forecast is an estimate produced for academic and research purposes. It is not an official health advisory."]} />
+        <Block title="Project" items={["Course project, UT Dallas, Fall 2026", "Instructor: Prof. Muhammad Ikram", "Team members: Sameer Vashisth, Ashrith Madamraju, Eshvar Thevar, Akshay Citigori, Ranvir Patil", "This forecast is an estimate produced for academic and research purposes. It is not an official health advisory."]} />
       </div>
       <Fold title="Data sources and pipeline" hint="Where the data comes from and the steps that turn it into forecasts">
       <div className="row">
